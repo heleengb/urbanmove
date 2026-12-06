@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Despliega UrbanMove en AWS (Academy) desde cero o actualiza un despliegue existente.
 #
-#   ./scripts/deploy.sh          # pide confirmación antes de crear recursos
+#   ./scripts/deploy.sh          # pide confirmación antes de crear recursos (~15 min)
 #   ./scripts/deploy.sh --yes    # sin confirmación
 #
 # Pasos: comprobar credenciales -> crear repositorios ECR -> construir y subir las imágenes
@@ -69,7 +69,19 @@ for dir in "$ROOT"/apps/*/; do
 done
 
 step "Infraestructura (terraform apply)"
-terraform -chdir="$TF" apply -input=false "${APPROVE[@]}" -var "image_tag=$TAG"
+apply() { terraform -chdir="$TF" apply -input=false "${APPROVE[@]}" -var "image_tag=$TAG"; }
+if ! apply 2>&1 | tee /tmp/urbanmove-apply.log; then
+  # En una cuenta nueva, AWS crea el rol de servicio de Auto Scaling en su primer uso y tarda unos
+  # segundos en poder asumirse: el grupo se crea pero Terraform lo da por fallido.
+  if grep -q "AWSServiceRoleForAutoScaling" /tmp/urbanmove-apply.log; then
+    echo "El rol de servicio de Auto Scaling se acaba de crear; reintentando en 30 s..."
+    terraform -chdir="$TF" untaint aws_autoscaling_group.app || true
+    sleep 30
+    apply
+  else
+    exit 1
+  fi
+fi
 
 step "Comprobación"
 "$ROOT/scripts/smoke_aws.sh"

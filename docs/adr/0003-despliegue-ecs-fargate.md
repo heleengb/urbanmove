@@ -1,6 +1,6 @@
 # ADR-0003: Despliegue en ECS Fargate tras un único ALB, sin NAT y con despliegue desde script local
 
-- **Estado:** aceptada
+- **Estado:** sustituida por [ADR-0004](0004-despliegue-ec2-autoscaling-compose.md) (ECS no está disponible en el Learner Lab)
 - **Fecha:** 2026-12-06
 
 ## Contexto / problema

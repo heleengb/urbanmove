@@ -1,4 +1,4 @@
-# Fase 08 — Terraform: red, contenedores, tablas y colas en AWS
+# Fase 08 — Terraform: red, contenedores, tablas y colas en AWS ✅
 
 | | |
 |---|---|
@@ -7,6 +7,14 @@
 | **Rama** | `fase-08-terraform-computo` |
 | **Depende de** | Fases 01–03 (los servicios que existan se despliegan; el resto se añade después) |
 | **Bloquea a** | 10, 11 |
+
+
+> **Cambio de diseño (6 dic):** el Learner Lab de AWS Academy **no permite ECS** (ni EKS ni App
+> Runner). El cómputo se hace con un **Auto Scaling Group de EC2 con Docker Compose** detrás del mismo
+> ALB ([ADR-0004](../adr/0004-despliegue-ec2-autoscaling-compose.md), que sustituye a ADR-0003). Las
+> tareas de abajo que mencionan ECS/Fargate se cumplen con su equivalente en EC2: target group por
+> servicio, health checks del ALB, reinicio de contenedores, sustitución de instancias y escalado
+> por CPU del grupo.
 
 ## Objetivo
 
@@ -71,9 +79,20 @@ infra/terraform/
 
 ## Criterios de aceptación
 
-- [ ] `terraform validate` y `terraform fmt -check` pasan (añadirlos al CI con `hashicorp/setup-terraform`).
-- [ ] `scripts/deploy.sh` despliega desde cero en la cuenta de Academy; `scripts/smoke_aws.sh` → todos `ok`.
-- [ ] Flujo de registro + login funciona contra el ALB; el perfil se crea (eventos reales en AWS).
-- [ ] Logs JSON visibles en CloudWatch Logs con `correlation_id`.
+- [x] `terraform validate` y `terraform fmt -check` pasan (job `terraform` del CI).
+- [x] `scripts/deploy.sh` despliega desde cero en el Learner Lab; `scripts/smoke_aws.sh` → todo ✓ (12 servicios × 2 instancias).
+- [x] Registro + login contra el ALB y perfil creado por eventos reales; además, el flujo completo de usuario de la app (`test_app.py`) pasa contra AWS.
+- [x] Logs JSON en CloudWatch Logs; Logs Insights sigue un `correlation_id` por identity, history y profiles (en instancias distintas).
 - [ ] `scripts/destroy.sh` deja la cuenta sin ALB, servicios ECS ni NAT (comprobado con la CLI).
 - [ ] Capturas de consola (ECS, ALB, CloudWatch) en `docs/evidencias/aws/`.
+
+## Resultado
+
+- Desplegado en el Learner Lab el 6 dic: ECR (12 imágenes), Auto Scaling Group de 2 × `t3.small` con
+  Docker Compose, ALB con 12 target groups y reglas, 13 tablas, bus + 10 colas con DLQ, secretos en
+  SSM, 12 grupos de logs y política de escalado por CPU ([ADR-0004](../adr/0004-despliegue-ec2-autoscaling-compose.md)).
+- Evidencias en [`docs/evidencias/aws/fase-08-despliegue.md`](../evidencias/aws/fase-08-despliegue.md)
+  y capturas de la app servida por el ALB en `docs/evidencias/aws/`.
+- Incidencias encontradas y resueltas: laboratorio equivocado (sin permisos), ECS no disponible en el
+  Learner Lab (cambio a EC2), dependencia ECR → ALB en el paso `-target`, y rol de servicio de Auto
+  Scaling que tarda en estar disponible en su primer uso (reintento automático en `deploy.sh`).

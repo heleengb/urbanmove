@@ -92,7 +92,10 @@ docker compose up -d --build --wait                    # todo levanta en verde
 - **Nunca** versionar credenciales, `.env`, `*.tfstate` ni secretos.
 
 ### Restricciones de AWS Academy (fases de despliegue)
-- No se pueden crear roles IAM: usar el rol existente **`LabRole`** (y `LabInstanceProfile`).
+- Usar el **Learner Lab** (no el laboratorio de un módulo). No se pueden crear roles IAM: usar el
+  rol existente **`LabRole`** (y `LabInstanceProfile` en EC2).
+- **ECS, EKS y App Runner no están disponibles**: el cómputo es un Auto Scaling Group de EC2
+  (`t3.small` como máximo) con Docker Compose (ADR-0004).
 - Región **us-east-1**. Credenciales temporales (~4 h) en `~/.aws/credentials`.
 - Presupuesto 40 $: **nunca NAT Gateway**; subredes públicas; destruir ALB/Fargate al terminar
   cada sesión (`terraform destroy` o `scripts/destroy.sh`).

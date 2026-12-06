@@ -176,18 +176,20 @@ AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 \
 
 ## Despliegue en AWS (Academy)
 
-Infraestructura en `infra/terraform/` ([ADR-0003](docs/adr/0003-despliegue-ecs-fargate.md)):
-ECR, ECS Fargate (una tarea por servicio), un ALB con enrutado por prefijo de ruta, DynamoDB,
-EventBridge + SQS/DLQ por consumidor, secretos en SSM y autoescalado por CPU en `reservations`,
-`rides` y `availability`. Sin NAT Gateway; todo con el rol `LabRole`.
+Infraestructura en `infra/terraform/` ([ADR-0004](docs/adr/0004-despliegue-ec2-autoscaling-compose.md)):
+imágenes en ECR; un **Auto Scaling Group de EC2** (2 × `t3.small`, máx. 3, escalado por CPU) donde
+cada instancia ejecuta todos los servicios con Docker Compose; un ALB con un target group y una regla
+por prefijo de ruta para cada servicio; DynamoDB, EventBridge + SQS/DLQ por consumidor, secretos en
+SSM y logs en CloudWatch. Sin NAT Gateway; todo con `LabRole`/`LabInstanceProfile`.
+(ECS no está disponible en el Learner Lab: ver [ADR-0003](docs/adr/0003-despliegue-ecs-fargate.md).)
 
 Requisitos: **Learner Lab** de AWS Academy arrancado (los laboratorios de los módulos de un curso
-no permiten ECS, ECR ni crear colas SQS), credenciales de *AWS Details > AWS CLI* en
-`~/.aws/credentials`, Docker y Terraform.
+tienen aún menos permisos), credenciales de *AWS Details > AWS CLI* en `~/.aws/credentials`,
+Docker y Terraform.
 
 ```bash
-./scripts/deploy.sh        # ECR -> build/push de imágenes -> terraform apply -> smoke test
-./scripts/smoke_aws.sh     # salud de cada servicio en el ALB, rutas y flujo por eventos
+./scripts/deploy.sh        # ECR -> build/push de imágenes -> terraform apply -> smoke test (~15 min)
+./scripts/smoke_aws.sh     # salud de cada servicio en cada instancia, rutas y flujo por eventos
 ./scripts/destroy.sh       # destruye todo y comprueba que no queda nada de pago
 ```
 
@@ -200,10 +202,10 @@ IDENTITY_URL=$URL INVENTORY_URL=$URL \
   uv run python scripts/seed_fleet.py
 ```
 
-**Coste estimado** con todo encendido: ~0,25-0,30 $/h (13 tareas Fargate ≈ 0,16 $/h, sus IPs
-públicas ≈ 0,065 $/h, ALB ≈ 0,03 $/h; DynamoDB, SQS, EventBridge y SSM son casi gratis con este
-volumen). Una sesión de 4 h ≈ 1 $. **Destruir siempre al terminar.** Para pausar sin destruir:
-`terraform -chdir=infra/terraform apply -var desired_count=0` (el ALB sigue costando).
+**Coste estimado** con todo encendido: ~0,08 $/h (2 × `t3.small` ≈ 0,042 $/h, ALB ≈ 0,025 $/h,
+IPs públicas ≈ 0,01 $/h; DynamoDB, SQS, EventBridge y SSM son casi gratis con este volumen).
+**Destruir siempre al terminar.** Para pausar sin destruir:
+`terraform -chdir=infra/terraform apply -var instances=0` (el ALB sigue costando).
 
 ## Desarrollo
 

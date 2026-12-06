@@ -7,7 +7,7 @@
 # Pasos: comprobar credenciales -> crear repositorios ECR -> construir y subir las imágenes
 # (etiqueta = commit corto) -> terraform apply -> comprobación con scripts/smoke_aws.sh.
 #
-# COSTE: con todo encendido ~0,25-0,30 $/h. Al terminar la sesión: ./scripts/destroy.sh
+# COSTE: con todo encendido ~0,08 $/h (2 x t3.small + ALB). Al terminar la sesión: ./scripts/destroy.sh
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"

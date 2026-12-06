@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Comprueba un despliegue en AWS:
-#   1. Salud de cada servicio según el ALB (target groups) - espera hasta 5 min a que arranquen.
+#   1. Salud de cada servicio en cada instancia según el ALB - espera hasta 12 min a que arranquen
+#      (las instancias instalan Docker y descargan las 12 imágenes al arrancar).
 #   2. Rutas públicas a través del ALB (zonas, login de admin, app web).
 #   3. Flujo por eventos real: registro -> UserRegistered -> EventBridge -> SQS -> perfil creado.
 set -euo pipefail
@@ -15,17 +16,18 @@ FAILED=0
 
 echo "Servicios (target groups del ALB):"
 TGS="$(terraform -chdir="$TF" output -json target_groups)"
-deadline=$((SECONDS + 300))
+deadline=$((SECONDS + 720))
 for name in $(echo "$TGS" | python3 -c 'import json,sys; print(" ".join(sorted(json.load(sys.stdin))))'); do
   arn="$(echo "$TGS" | python3 -c "import json,sys; print(json.load(sys.stdin)['$name'])")"
-  state="unknown"
+  states=""
   while (( SECONDS < deadline )); do
-    state="$(aws elbv2 describe-target-health --target-group-arn "$arn" \
-      --query 'TargetHealthDescriptions[0].TargetHealth.State' --output text 2>/dev/null || echo error)"
-    [[ "$state" == "healthy" ]] && break
-    sleep 10
+    states="$(aws elbv2 describe-target-health --target-group-arn "$arn" \
+      --query 'TargetHealthDescriptions[].TargetHealth.State' --output text 2>/dev/null || echo error)"
+    total=$(wc -w <<< "$states"); healthy=$(grep -ow healthy <<< "$states" | grep -c . || true)
+    (( total > 0 && healthy == total )) && break
+    sleep 15
   done
-  [[ "$state" == "healthy" ]] && ok "$name" || ko "$name ($state)"
+  (( total > 0 && healthy == total )) && ok "$name ($healthy/$total instancias)" || ko "$name ($healthy/$total sanas: $states)"
 done
 
 echo "Rutas a través del ALB ($URL):"

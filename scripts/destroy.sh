@@ -24,7 +24,8 @@ check() {  # check <descripción> <número encontrado>
   if [[ "$2" == "0" ]]; then printf '  \033[32m✓\033[0m %s: 0\n' "$1"; else printf '  \033[31m✗\033[0m %s: %s\n' "$1" "$2"; fi
 }
 check "Balanceadores (ALB)" "$(aws elbv2 describe-load-balancers --query 'length(LoadBalancers[?starts_with(LoadBalancerName, `urbanmove`)])' --output text)"
-check "Servicios ECS activos" "$(aws ecs list-services --cluster urbanmove --query 'length(serviceArns)' --output text 2>/dev/null || echo 0)"
+check "Auto Scaling Groups" "$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names urbanmove --query 'length(AutoScalingGroups)' --output text)"
+check "Instancias EC2 en marcha" "$(aws ec2 describe-instances --filters Name=tag:Project,Values=urbanmove Name=instance-state-name,Values=pending,running --query 'length(Reservations[].Instances[])' --output text)"
 check "NAT Gateways" "$(aws ec2 describe-nat-gateways --filter Name=state,Values=available,pending --query 'length(NatGateways)' --output text)"
 check "Tablas urbanmove-*" "$(aws dynamodb list-tables --query 'length(TableNames[?starts_with(@, `urbanmove-`)])' --output text)"
 check "Repositorios ECR" "$(aws ecr describe-repositories --query 'length(repositories[?starts_with(repositoryName, `urbanmove/`)])' --output text)"

@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Destruye todo lo creado por Terraform en AWS y comprueba que no queda nada que cueste dinero.
+#
+#   ./scripts/destroy.sh          # pide confirmación
+#   ./scripts/destroy.sh --yes    # sin confirmación
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TF="$ROOT/infra/terraform"
+REGION="${AWS_REGION:-us-east-1}"
+APPROVE=()
+[[ "${1:-}" == "--yes" ]] && APPROVE=(-auto-approve)
+unset AWS_ENDPOINT_URL
+export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
+
+aws sts get-caller-identity >/dev/null || { echo "Credenciales no válidas o caducadas." >&2; exit 1; }
+
+terraform -chdir="$TF" init -input=false >/dev/null
+terraform -chdir="$TF" destroy -input=false "${APPROVE[@]}"
+
+echo
+echo "Recursos de pago que deberían haber desaparecido:"
+check() {  # check <descripción> <número encontrado>
+  if [[ "$2" == "0" ]]; then printf '  \033[32m✓\033[0m %s: 0\n' "$1"; else printf '  \033[31m✗\033[0m %s: %s\n' "$1" "$2"; fi
+}
+check "Balanceadores (ALB)" "$(aws elbv2 describe-load-balancers --query 'length(LoadBalancers[?starts_with(LoadBalancerName, `urbanmove`)])' --output text)"
+check "Servicios ECS activos" "$(aws ecs list-services --cluster urbanmove --query 'length(serviceArns)' --output text 2>/dev/null || echo 0)"
+check "NAT Gateways" "$(aws ec2 describe-nat-gateways --filter Name=state,Values=available,pending --query 'length(NatGateways)' --output text)"
+check "Tablas urbanmove-*" "$(aws dynamodb list-tables --query 'length(TableNames[?starts_with(@, `urbanmove-`)])' --output text)"
+check "Repositorios ECR" "$(aws ecr describe-repositories --query 'length(repositories[?starts_with(repositoryName, `urbanmove/`)])' --output text)"

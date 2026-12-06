@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Despliega UrbanMove en AWS (Academy) desde cero o actualiza un despliegue existente.
+#
+#   ./scripts/deploy.sh          # pide confirmación antes de crear recursos
+#   ./scripts/deploy.sh --yes    # sin confirmación
+#
+# Pasos: comprobar credenciales -> crear repositorios ECR -> construir y subir las imágenes
+# (etiqueta = commit corto) -> terraform apply -> comprobación con scripts/smoke_aws.sh.
+#
+# COSTE: con todo encendido ~0,25-0,30 $/h. Al terminar la sesión: ./scripts/destroy.sh
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+TF="$ROOT/infra/terraform"
+REGION="${AWS_REGION:-us-east-1}"
+APPROVE=()
+[[ "${1:-}" == "--yes" ]] && APPROVE=(-auto-approve)
+
+# Nunca apuntar a LocalStack desde aquí.
+unset AWS_ENDPOINT_URL
+export AWS_REGION="$REGION" AWS_DEFAULT_REGION="$REGION"
+
+step() { printf '\n\033[1;34m== %s ==\033[0m\n' "$*"; }
+
+step "Credenciales"
+if ! ACCOUNT=$(aws sts get-caller-identity --query Account --output text 2>/dev/null); then
+  echo "Credenciales no válidas o caducadas. Arranca el laboratorio de AWS Academy y copia" >&2
+  echo "'AWS Details > AWS CLI' en ~/.aws/credentials." >&2
+  exit 1
+fi
+echo "Cuenta $ACCOUNT, región $REGION"
+
+TAG="${IMAGE_TAG:-$(git -C "$ROOT" rev-parse --short HEAD)}"
+if [[ -z "${IMAGE_TAG:-}" && -n "$(git -C "$ROOT" status --porcelain)" ]]; then
+  TAG="$TAG-dev$(date +%H%M%S)" # hay cambios sin commit: etiqueta única
+fi
+echo "Etiqueta de imágenes: $TAG"
+
+step "Repositorios ECR"
+terraform -chdir="$TF" init -input=false >/dev/null
+terraform -chdir="$TF" apply -input=false -auto-approve \
+  -target=aws_ecr_repository.this -target=aws_ecr_lifecycle_policy.this >/dev/null
+REGISTRY="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
+aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
+echo "Login en $REGISTRY"
+
+step "Construir y subir imágenes ($TAG)"
+build_push() {  # build_push <repositorio> <args de docker build...>
+  local image="$REGISTRY/urbanmove/$1:$TAG"
+  shift
+  docker build --quiet --platform linux/amd64 -t "$image" "$@" "$ROOT" >/dev/null
+  docker push --quiet "$image" >/dev/null
+  echo "  ✓ $image"
+}
+for dir in "$ROOT"/services/*/; do
+  name="$(basename "$dir")"
+  [[ -f "$dir/pyproject.toml" ]] || continue
+  build_push "$name" -f "$ROOT/services/Dockerfile" --build-arg "SERVICE=$name"
+done
+for dir in "$ROOT"/apps/*/; do
+  name="$(basename "$dir")"
+  [[ -f "$dir/Dockerfile" ]] || continue
+  build_push "app-$name" -f "$dir/Dockerfile"
+done
+
+step "Infraestructura (terraform apply)"
+terraform -chdir="$TF" apply -input=false "${APPROVE[@]}" -var "image_tag=$TAG"
+
+step "Comprobación"
+"$ROOT/scripts/smoke_aws.sh"
+
+URL="$(terraform -chdir="$TF" output -raw alb_url)"
+cat <<EOF
+
+Desplegado: $URL
+  App de usuarios:  $URL/
+  Admin:            $(terraform -chdir="$TF" output -raw admin_email) / terraform -chdir=infra/terraform output -raw admin_password
+  Cargar la flota:  IDENTITY_URL=$URL INVENTORY_URL=$URL ADMIN_PASSWORD=\$(terraform -chdir=infra/terraform output -raw admin_password) uv run python scripts/seed_fleet.py
+
+Recuerda destruirlo al terminar la sesión: ./scripts/destroy.sh
+EOF

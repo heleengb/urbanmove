@@ -127,19 +127,13 @@ locals {
   }
 
   # Apps web (Streamlit). La app de usuarios recibe todo lo que no encaja con un servicio.
+  # url_vars: variables que apuntan al ALB (se rellenan en compute.tf). Así esta definición no
+  # depende del ALB y `-target` sobre ECR no lo arrastra.
   apps = {
     app-users = {
       paths    = ["/*"]
       priority = 1000
-      env = {
-        IDENTITY_URL     = local.service_url
-        PROFILES_URL     = local.service_url
-        ZONES_URL        = local.service_url
-        AVAILABILITY_URL = local.service_url
-        RESERVATIONS_URL = local.service_url
-        RIDES_URL        = local.service_url
-        HISTORY_URL      = local.service_url
-      }
+      url_vars = ["IDENTITY_URL", "PROFILES_URL", "ZONES_URL", "AVAILABILITY_URL", "RESERVATIONS_URL", "RIDES_URL", "HISTORY_URL"]
     }
   }
 

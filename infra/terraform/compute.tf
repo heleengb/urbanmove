@@ -159,7 +159,7 @@ module "app" {
   desired_count     = var.desired_count
   role_arn          = data.aws_iam_role.lab.arn
   aws_region        = var.aws_region
-  environment       = each.value.env
+  environment       = { for v in each.value.url_vars : v => local.service_url }
 
   vpc_id             = data.aws_vpc.default.id
   subnet_ids         = data.aws_subnets.public.ids

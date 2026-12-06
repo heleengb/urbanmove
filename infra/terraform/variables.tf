@@ -1,0 +1,46 @@
+variable "aws_region" {
+  description = "AWS Academy solo permite us-east-1 y us-west-2."
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "availability_zones" {
+  description = "Zonas de disponibilidad de la VPC por defecto donde se despliega (mínimo 2 para el ALB)."
+  type        = list(string)
+  default     = ["us-east-1a", "us-east-1b", "us-east-1c"]
+}
+
+variable "image_tag" {
+  description = "Etiqueta de las imágenes en ECR (scripts/deploy.sh usa el commit corto)."
+  type        = string
+  default     = "latest"
+}
+
+variable "desired_count" {
+  description = "Tareas por servicio. 0 apaga los servicios sin destruir nada."
+  type        = number
+  default     = 1
+}
+
+variable "allowed_cidrs" {
+  description = "Rangos IP que pueden acceder al ALB."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
+variable "reservation_ttl_seconds" {
+  description = "Tiempo para confirmar una reserva o iniciar el viaje (también retraso de la cola reservation-expiry)."
+  type        = number
+  default     = 600
+}
+
+variable "admin_email" {
+  description = "Administrador inicial que crea identity al arrancar."
+  type        = string
+  default     = "admin@urbanmove.es"
+}
+
+variable "log_retention_days" {
+  type    = number
+  default = 7
+}

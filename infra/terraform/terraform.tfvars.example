@@ -1,0 +1,5 @@
+# Copiar a terraform.tfvars (ignorado por git) para cambiar valores por defecto.
+# aws_region              = "us-east-1"
+# desired_count           = 1      # 0 = servicios apagados sin destruir nada
+# reservation_ttl_seconds = 60     # demo de expiración rápida
+# allowed_cidrs           = ["X.X.X.X/32"]  # restringir el ALB a tu IP

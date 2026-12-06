@@ -90,3 +90,27 @@ fields @timestamp, service, message, event_type, @logStream
 
 El registro lo atiende `identity` en la instancia `…6e4` y el evento lo consume `profiles` en la
 instancia `…c21`: los consumidores de ambas instancias compiten por la misma cola SQS.
+
+## Capturas de la consola de AWS
+
+| Captura | Qué muestra |
+|---|---|
+| ![](consola-01-autoscaling-instancias.png) | Auto Scaling Group `urbanmove`: 2 × `t3.small` *InService* y *Healthy* en dos zonas |
+| ![](consola-02-target-group-app-users.png) | Target group de la app de usuarios: 2/2 destinos sanos (uno por instancia) |
+| ![](consola-03-alb-listener-reglas.png) | Listener HTTP:80 del ALB: 13 reglas por prefijo de ruta y 404 JSON por defecto |
+
+## Limpieza
+
+`./scripts/destroy.sh --yes` → **139 recursos destruidos**. Comprobación posterior con la CLI:
+
+```
+✓ Balanceadores (ALB): 0
+✓ Auto Scaling Groups: 0
+✓ Instancias EC2 en marcha: 0
+✓ NAT Gateways: 0
+✓ Tablas urbanmove-*: 0
+✓ Repositorios ECR: 0
+```
+
+Tampoco quedan colas SQS, parámetros SSM `/urbanmove`, grupos de logs `/urbanmove` ni buses de
+eventos propios. Tiempo encendido: ~25 min; coste estimado < 0,10 $.

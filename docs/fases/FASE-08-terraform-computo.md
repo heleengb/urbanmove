@@ -83,8 +83,8 @@ infra/terraform/
 - [x] `scripts/deploy.sh` despliega desde cero en el Learner Lab; `scripts/smoke_aws.sh` → todo ✓ (12 servicios × 2 instancias).
 - [x] Registro + login contra el ALB y perfil creado por eventos reales; además, el flujo completo de usuario de la app (`test_app.py`) pasa contra AWS.
 - [x] Logs JSON en CloudWatch Logs; Logs Insights sigue un `correlation_id` por identity, history y profiles (en instancias distintas).
-- [ ] `scripts/destroy.sh` deja la cuenta sin ALB, servicios ECS ni NAT (comprobado con la CLI).
-- [ ] Capturas de consola (ECS, ALB, CloudWatch) en `docs/evidencias/aws/`.
+- [x] `scripts/destroy.sh` elimina los 139 recursos y comprueba con la CLI que no queda ALB, Auto Scaling Group, instancias, NAT, tablas ni repositorios ECR.
+- [x] Capturas de consola en `docs/evidencias/aws/` (Auto Scaling Group, target group, listener del ALB); la consulta de CloudWatch Logs Insights está documentada como texto en `fase-08-despliegue.md`.
 
 ## Resultado
 

@@ -38,8 +38,13 @@ echo "Etiqueta de imágenes: $TAG"
 
 step "Repositorios ECR"
 terraform -chdir="$TF" init -input=false >/dev/null
-terraform -chdir="$TF" apply -input=false -auto-approve \
-  -target=aws_ecr_repository.this -target=aws_ecr_lifecycle_policy.this >/dev/null
+if ! terraform -chdir="$TF" apply -input=false -auto-approve -no-color \
+  -target=aws_ecr_repository.this -target=aws_ecr_lifecycle_policy.this > /tmp/urbanmove-ecr.log 2>&1; then
+  grep -m1 -oE "not authorized to perform: [a-zA-Z:]+" /tmp/urbanmove-ecr.log >&2 || tail -5 /tmp/urbanmove-ecr.log >&2
+  echo "No se pudieron crear los repositorios ECR. Comprueba que has abierto el *Learner Lab*" >&2
+  echo "de AWS Academy: los laboratorios de los módulos de un curso no permiten ECR, ECS ni SQS." >&2
+  exit 1
+fi
 REGISTRY="$ACCOUNT.dkr.ecr.$REGION.amazonaws.com"
 aws ecr get-login-password | docker login --username AWS --password-stdin "$REGISTRY" >/dev/null
 echo "Login en $REGISTRY"

@@ -181,7 +181,8 @@ ECR, ECS Fargate (una tarea por servicio), un ALB con enrutado por prefijo de ru
 EventBridge + SQS/DLQ por consumidor, secretos en SSM y autoescalado por CPU en `reservations`,
 `rides` y `availability`. Sin NAT Gateway; todo con el rol `LabRole`.
 
-Requisitos: laboratorio de AWS Academy arrancado, credenciales de *AWS Details > AWS CLI* en
+Requisitos: **Learner Lab** de AWS Academy arrancado (los laboratorios de los módulos de un curso
+no permiten ECS, ECR ni crear colas SQS), credenciales de *AWS Details > AWS CLI* en
 `~/.aws/credentials`, Docker y Terraform.
 
 ```bash

@@ -12,7 +12,7 @@ libs/common/          Utilidades compartidas: envelope de eventos, logging JSON,
 services/<servicio>/  Un microservicio por carpeta (FastAPI + Dockerfile + tests)
 lambdas/<nombre>/     Funciones Lambda (paquete Python + tests)
 apps/                 Clientes: app de usuarios, app de mantenimiento, dashboard
-infra/terraform/      Infraestructura AWS como código
+infra/terraform/      Infraestructura AWS como código (ECS, ALB, DynamoDB, EventBridge/SQS, SSM)
 infra/localstack/     Inicialización del entorno local (tablas, bus, bucket, semillas)
 scripts/aws-lab/      Laboratorios manuales con AWS CLI
 docs/                 Arquitectura, ADRs, contratos de API y de eventos
@@ -173,6 +173,36 @@ Consultar el Data Lake local:
 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 \
   aws --endpoint-url http://localhost:4566 s3 ls --recursive s3://urbanmove-datalake-local/trusted/
 ```
+
+## Despliegue en AWS (Academy)
+
+Infraestructura en `infra/terraform/` ([ADR-0003](docs/adr/0003-despliegue-ecs-fargate.md)):
+ECR, ECS Fargate (una tarea por servicio), un ALB con enrutado por prefijo de ruta, DynamoDB,
+EventBridge + SQS/DLQ por consumidor, secretos en SSM y autoescalado por CPU en `reservations`,
+`rides` y `availability`. Sin NAT Gateway; todo con el rol `LabRole`.
+
+Requisitos: laboratorio de AWS Academy arrancado, credenciales de *AWS Details > AWS CLI* en
+`~/.aws/credentials`, Docker y Terraform.
+
+```bash
+./scripts/deploy.sh        # ECR -> build/push de imágenes -> terraform apply -> smoke test
+./scripts/smoke_aws.sh     # salud de cada servicio en el ALB, rutas y flujo por eventos
+./scripts/destroy.sh       # destruye todo y comprueba que no queda nada de pago
+```
+
+Tras desplegar, la URL del ALB abre la app de usuarios. Para cargar la flota:
+
+```bash
+URL=$(terraform -chdir=infra/terraform output -raw alb_url)
+IDENTITY_URL=$URL INVENTORY_URL=$URL \
+  ADMIN_PASSWORD=$(terraform -chdir=infra/terraform output -raw admin_password) \
+  uv run python scripts/seed_fleet.py
+```
+
+**Coste estimado** con todo encendido: ~0,25-0,30 $/h (13 tareas Fargate ≈ 0,16 $/h, sus IPs
+públicas ≈ 0,065 $/h, ALB ≈ 0,03 $/h; DynamoDB, SQS, EventBridge y SSM son casi gratis con este
+volumen). Una sesión de 4 h ≈ 1 $. **Destruir siempre al terminar.** Para pausar sin destruir:
+`terraform -chdir=infra/terraform apply -var desired_count=0` (el ALB sigue costando).
 
 ## Desarrollo
 

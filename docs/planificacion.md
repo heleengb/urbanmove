@@ -25,7 +25,7 @@ Desarrollo del **20 de noviembre al 7 de diciembre**; del 8 al 14 de diciembre, 
 | [05](fases/FASE-05-telemetria-mantenimiento.md) | Helen | 30 nov – 1 dic | `telemetry` (+ incidencias), `maintenance` | 03 | ✅ |
 | [06](fases/FASE-06-app-usuarios.md) | Tomás | 30 nov – 1 dic | App web de usuarios (Streamlit) | 02, 03 | ✅ |
 | [07](fases/FASE-07-deteccion-recolocacion.md) | Helen | 2 dic | Lambda `maintenance-detector`, servicio `relocation` | 05 | ✅ |
-| [08](fases/FASE-08-terraform-computo.md) | Tomás | 2 – 4 dic | Terraform: red, ECR, ECS Fargate, ALB, tablas y colas, despliegue | 01–03 | |
+| [08](fases/FASE-08-terraform-computo.md) | Tomás | 2 – 4 dic | Terraform: red, ECR, ECS Fargate, ALB, tablas y colas, despliegue | 01–03 | ⏳ |
 | [09](fases/FASE-09-analitica.md) | Helen | 3 – 4 dic | Lambdas `datamart-builder` y `relocation-planner`, servicio `analytics` | 04, 07 | |
 | [10](fases/FASE-10-terraform-datos-eventos.md) | Helen | 5 dic | Terraform: Lambdas, S3 Data Lake, Glue/Athena, programaciones | 08, 09 | |
 | [11](fases/FASE-11-dashboard-observabilidad.md) | Tomás | 5 – 7 dic | Dashboard, CloudWatch, escenarios de fallo, prueba de carga | 09, 10 | |

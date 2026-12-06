@@ -52,6 +52,9 @@ services:
       interval: 5s
       timeout: 3s
       retries: 40
+      # El bootstrap tarda ~4 min (unas 200 llamadas a awslocal); los fallos durante este
+      # margen no cuentan, y el contenedor pasa a healthy en cuanto termina.
+      start_period: 300s
 
   zones:
     <<: *service

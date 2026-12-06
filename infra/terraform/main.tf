@@ -32,25 +32,26 @@ data "aws_subnets" "public" {
 locals {
   bus_name = "urbanmove-bus"
 
-  # Todos los servicios se llaman entre sí a través del ALB (enrutado por prefijo de ruta).
-  service_url = "http://${aws_lb.main.dns_name}"
-
+  # Dentro de cada instancia los servicios se llaman por la red de Docker Compose (como en local).
   common_env = {
     AWS_DEFAULT_REGION = var.aws_region
     EVENT_BUS_NAME     = local.bus_name
     LOG_LEVEL          = "INFO"
-    AVAILABILITY_URL   = local.service_url
-    ZONES_URL          = local.service_url
+    AVAILABILITY_URL   = "http://availability:8000"
+    ZONES_URL          = "http://zones:8000"
   }
 
   # ------------------------------------------------------------------ microservicios
-  # paths: prefijos que el ALB envía al servicio (máx. 5 por regla).
+  # port: puerto en la instancia (el mismo que en local); paths: prefijos que el ALB envía al
+  # servicio (máx. 5 por regla).
   services = {
     zones = {
+      port  = 8001
       paths = ["/zones", "/zones/*"]
       env   = { ZONES_TABLE = "urbanmove-zones" }
     }
     identity = {
+      port  = 8002
       paths = ["/auth/*"]
       env = {
         IDENTITY_TABLE        = "urbanmove-identity"
@@ -58,6 +59,7 @@ locals {
       }
     }
     profiles = {
+      port  = 8003
       paths = ["/profiles/*"]
       env = {
         PROFILES_TABLE = "urbanmove-profiles"
@@ -65,18 +67,20 @@ locals {
       }
     }
     inventory = {
+      port  = 8007
       paths = ["/inventory/*"]
       env   = { INVENTORY_TABLE = "urbanmove-inventory" }
     }
     availability = {
+      port  = 8008
       paths = ["/availability", "/availability/*", "/vehicles", "/vehicles/*"]
       env = {
         AVAILABILITY_TABLE = "urbanmove-availability"
         CONSUMER_QUEUE     = "availability-events"
       }
-      autoscaling = true
     }
     telemetry = {
+      port  = 8009
       paths = ["/telemetry/*", "/incidents", "/incidents/*"]
       env = {
         TELEMETRY_TABLE           = "urbanmove-telemetry"
@@ -90,20 +94,21 @@ locals {
       }
     }
     reservations = {
+      port  = 8004
       paths = ["/reservations", "/reservations/*"]
       env = {
         RESERVATIONS_TABLE      = "urbanmove-reservations"
         CONSUMER_QUEUE          = "reservations-events"
         RESERVATION_TTL_SECONDS = tostring(var.reservation_ttl_seconds)
       }
-      autoscaling = true
     }
     rides = {
-      paths       = ["/rides", "/rides/*"]
-      env         = { RIDES_TABLE = "urbanmove-rides" }
-      autoscaling = true
+      port  = 8005
+      paths = ["/rides", "/rides/*"]
+      env   = { RIDES_TABLE = "urbanmove-rides" }
     }
     maintenance = {
+      port  = 8010
       paths = ["/maintenance-orders", "/maintenance-orders/*"]
       env = {
         MAINTENANCE_TABLE = "urbanmove-maintenance"
@@ -111,6 +116,7 @@ locals {
       }
     }
     relocation = {
+      port  = 8011
       paths = ["/relocation-orders", "/relocation-orders/*"]
       env = {
         RELOCATION_TABLE = "urbanmove-relocation"
@@ -118,6 +124,7 @@ locals {
       }
     }
     history = {
+      port  = 8006
       paths = ["/history/*"]
       env = {
         HISTORY_TABLE  = "urbanmove-history"
@@ -127,15 +134,40 @@ locals {
   }
 
   # Apps web (Streamlit). La app de usuarios recibe todo lo que no encaja con un servicio.
-  # url_vars: variables que apuntan al ALB (se rellenan en compute.tf). Así esta definición no
-  # depende del ALB y `-target` sobre ECR no lo arrastra.
   apps = {
     app-users = {
+      port     = 8501
       paths    = ["/*"]
       priority = 1000
-      url_vars = ["IDENTITY_URL", "PROFILES_URL", "ZONES_URL", "AVAILABILITY_URL", "RESERVATIONS_URL", "RIDES_URL", "HISTORY_URL"]
+      env = {
+        IDENTITY_URL     = "http://identity:8000"
+        PROFILES_URL     = "http://profiles:8000"
+        ZONES_URL        = "http://zones:8000"
+        AVAILABILITY_URL = "http://availability:8000"
+        RESERVATIONS_URL = "http://reservations:8000"
+        RIDES_URL        = "http://rides:8000"
+        HISTORY_URL      = "http://history:8000"
+      }
     }
   }
+
+  # Todo lo que corre en cada instancia, con el formato que usa la plantilla de Compose.
+  containers = merge(
+    { for k, v in local.services : k => {
+      port           = v.port
+      container_port = 8000
+      health         = "/health"
+      paths          = v.paths
+      env            = merge(local.common_env, v.env)
+    } },
+    { for k, v in local.apps : k => {
+      port           = v.port
+      container_port = 8501
+      health         = "/_stcore/health"
+      paths          = v.paths
+      env            = v.env
+    } },
+  )
 
   images = concat(keys(local.services), keys(local.apps))
 

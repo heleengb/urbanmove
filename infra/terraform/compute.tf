@@ -1,4 +1,6 @@
-# Imágenes, red, balanceador y contenedores.
+# Cómputo: imágenes en ECR y un Auto Scaling Group de instancias EC2 que ejecutan todos los
+# servicios con Docker Compose, detrás de un ALB con enrutado por prefijo de ruta (ADR-0004).
+# ECS/Fargate no está disponible en el Learner Lab de AWS Academy.
 
 resource "aws_ecr_repository" "this" {
   for_each = toset(local.images)
@@ -25,6 +27,24 @@ resource "aws_ecr_lifecycle_policy" "this" {
   })
 }
 
+locals {
+  registry = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com"
+
+  # Prioridad de cada regla del listener: servicios 10, 20, 30... (orden alfabético estable) y las
+  # apps con su prioridad propia (la app de usuarios, "/*", la última).
+  rule_priority = merge(
+    { for i, k in keys(local.services) : k => 10 * (i + 1) },
+    { for k, v in local.apps : k => v.priority },
+  )
+
+  compose = templatefile("${path.module}/templates/docker-compose.yml.tftpl", {
+    services  = local.containers
+    registry  = local.registry
+    image_tag = var.image_tag
+    region    = var.aws_region
+  })
+}
+
 # ------------------------------------------------------------------------- seguridad de red
 resource "aws_security_group" "alb" {
   name        = "urbanmove-alb"
@@ -47,28 +67,23 @@ resource "aws_security_group" "alb" {
   }
 }
 
-resource "aws_security_group" "tasks" {
-  name        = "urbanmove-tasks"
-  description = "Tareas ECS: solo aceptan trafico del ALB"
+resource "aws_security_group" "instances" {
+  name        = "urbanmove-instances"
+  description = "Instancias de la app: solo aceptan trafico del ALB"
   vpc_id      = data.aws_vpc.default.id
 
-  ingress {
-    description     = "Microservicios"
-    from_port       = 8000
-    to_port         = 8000
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
+  dynamic "ingress" {
+    for_each = local.containers
+    content {
+      description     = ingress.key
+      from_port       = ingress.value.port
+      to_port         = ingress.value.port
+      protocol        = "tcp"
+      security_groups = [aws_security_group.alb.id]
+    }
   }
 
-  ingress {
-    description     = "Apps Streamlit"
-    from_port       = 8501
-    to_port         = 8501
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb.id]
-  }
-
-  # Salida a Internet con IP pública: ECR, DynamoDB, SQS, EventBridge, SSM y el propio ALB.
+  # Salida a Internet con IP pública: ECR, DynamoDB, SQS, EventBridge, SSM y CloudWatch Logs.
   egress {
     from_port   = 0
     to_port     = 0
@@ -101,72 +116,137 @@ resource "aws_lb_listener" "http" {
   }
 }
 
-# ------------------------------------------------------------------------- ECS
-resource "aws_ecs_cluster" "main" {
-  name = "urbanmove"
+# Un target group por servicio: el ALB comprueba la salud de cada servicio en cada instancia.
+resource "aws_lb_target_group" "this" {
+  for_each = local.containers
 
-  setting {
-    name  = "containerInsights"
-    value = "disabled" # métricas detalladas de pago; se usan las métricas básicas
+  name                 = substr("um-${each.key}", 0, 32)
+  port                 = each.value.port
+  protocol             = "HTTP"
+  target_type          = "instance"
+  vpc_id               = data.aws_vpc.default.id
+  deregistration_delay = 10
+
+  health_check {
+    path                = each.value.health
+    matcher             = "200"
+    interval            = 15
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
   }
 }
 
-module "service" {
-  source   = "./modules/ecs_service"
-  for_each = local.services
+resource "aws_lb_listener_rule" "this" {
+  for_each = local.containers
 
-  name          = each.key
-  cluster_id    = aws_ecs_cluster.main.id
-  cluster_name  = aws_ecs_cluster.main.name
-  image         = "${aws_ecr_repository.this[each.key].repository_url}:${var.image_tag}"
-  desired_count = var.desired_count
-  role_arn      = data.aws_iam_role.lab.arn
-  aws_region    = var.aws_region
+  listener_arn = aws_lb_listener.http.arn
+  priority     = local.rule_priority[each.key]
 
-  environment = merge(local.common_env, each.value.env)
-  secrets = merge(
-    { JWT_SECRET = aws_ssm_parameter.jwt_secret.arn },
-    each.key == "identity" ? { BOOTSTRAP_ADMIN_PASSWORD = aws_ssm_parameter.admin_password.arn } : {},
-  )
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.this[each.key].arn
+  }
 
-  vpc_id             = data.aws_vpc.default.id
-  subnet_ids         = data.aws_subnets.public.ids
-  security_group_ids = [aws_security_group.tasks.id]
-  listener_arn       = aws_lb_listener.http.arn
-  path_patterns      = each.value.paths
-  # keys() devuelve las claves ordenadas: prioridades estables 10, 20, 30...
-  priority = 10 * (index(keys(local.services), each.key) + 1)
-
-  autoscaling = try(each.value.autoscaling, false) ? {
-    min_capacity = 1
-    max_capacity = 3
-    cpu_target   = 60
-  } : null
-
-  log_retention_days = var.log_retention_days
+  condition {
+    path_pattern {
+      values = each.value.paths
+    }
+  }
 }
 
-module "app" {
-  source   = "./modules/ecs_service"
-  for_each = local.apps
+# ------------------------------------------------------------------------- instancias
+data "aws_ssm_parameter" "al2023" {
+  name = "/aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64"
+}
 
-  name              = each.key
-  cluster_id        = aws_ecs_cluster.main.id
-  cluster_name      = aws_ecs_cluster.main.name
-  image             = "${aws_ecr_repository.this[each.key].repository_url}:${var.image_tag}"
-  container_port    = 8501
-  health_check_path = "/_stcore/health"
-  desired_count     = var.desired_count
-  role_arn          = data.aws_iam_role.lab.arn
-  aws_region        = var.aws_region
-  environment       = { for v in each.value.url_vars : v => local.service_url }
+resource "aws_cloudwatch_log_group" "this" {
+  for_each          = local.containers
+  name              = "/urbanmove/${each.key}"
+  retention_in_days = var.log_retention_days
+}
 
-  vpc_id             = data.aws_vpc.default.id
-  subnet_ids         = data.aws_subnets.public.ids
-  security_group_ids = [aws_security_group.tasks.id]
-  listener_arn       = aws_lb_listener.http.arn
-  path_patterns      = each.value.paths
-  priority           = each.value.priority
+resource "aws_launch_template" "app" {
+  name_prefix   = "urbanmove-"
+  image_id      = data.aws_ssm_parameter.al2023.value
+  instance_type = var.instance_type
 
-  log_retention_days = var.log_retention_days
+  # En AWS Academy no se pueden crear roles: LabInstanceProfile da a la instancia el rol LabRole.
+  iam_instance_profile {
+    name = "LabInstanceProfile"
+  }
+
+  network_interfaces {
+    associate_public_ip_address = true # sin NAT: salida directa a Internet
+    security_groups             = [aws_security_group.instances.id]
+  }
+
+  # IMDSv2 obligatorio; hop limit 2 para que los contenedores obtengan las credenciales del rol.
+  metadata_options {
+    http_tokens                 = "required"
+    http_put_response_hop_limit = 2
+  }
+
+  user_data = base64encode(templatefile("${path.module}/templates/user_data.sh.tftpl", {
+    region          = var.aws_region
+    registry        = local.registry
+    compose_b64     = base64encode(local.compose)
+    compose_version = "v2.29.7"
+    jwt_parameter   = aws_ssm_parameter.jwt_secret.name
+    admin_parameter = aws_ssm_parameter.admin_password.name
+  }))
+
+  tag_specifications {
+    resource_type = "instance"
+    tags          = { Name = "urbanmove", Project = "urbanmove" }
+  }
+}
+
+resource "aws_autoscaling_group" "app" {
+  name                = "urbanmove"
+  vpc_zone_identifier = data.aws_subnets.public.ids
+  min_size            = min(var.min_instances, var.instances)
+  max_size            = max(var.max_instances, var.instances)
+  desired_capacity    = var.instances
+  target_group_arns   = [for tg in aws_lb_target_group.this : tg.arn]
+
+  # Si un servicio de una instancia deja de responder al ALB, la instancia se sustituye.
+  health_check_type         = "ELB"
+  health_check_grace_period = 420 # instalar Docker y descargar 12 imágenes
+
+  launch_template {
+    id      = aws_launch_template.app.id
+    version = aws_launch_template.app.latest_version
+  }
+
+  # Al cambiar de versión (image_tag), las instancias se sustituyen de forma progresiva.
+  instance_refresh {
+    strategy = "Rolling"
+    preferences {
+      min_healthy_percentage = 50
+      instance_warmup        = 420
+    }
+  }
+
+  tag {
+    key                 = "Project"
+    value               = "urbanmove"
+    propagate_at_launch = true
+  }
+
+  depends_on = [aws_cloudwatch_log_group.this]
+}
+
+# Escalado horizontal por CPU media del grupo.
+resource "aws_autoscaling_policy" "cpu" {
+  name                   = "urbanmove-cpu"
+  autoscaling_group_name = aws_autoscaling_group.app.name
+  policy_type            = "TargetTrackingScaling"
+
+  target_tracking_configuration {
+    target_value = 60
+    predefined_metric_specification {
+      predefined_metric_type = "ASGAverageCPUUtilization"
+    }
+  }
 }

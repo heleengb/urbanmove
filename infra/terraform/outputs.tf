@@ -15,19 +15,16 @@ output "ecr_repositories" {
   value = { for k, r in aws_ecr_repository.this : k => r.repository_url }
 }
 
-output "ecs_cluster" {
-  value = aws_ecs_cluster.main.name
-}
-
-output "ecs_services" {
-  value = concat([for s in module.service : s.service_name], [for a in module.app : a.service_name])
+output "autoscaling_group" {
+  value = aws_autoscaling_group.app.name
 }
 
 output "target_groups" {
-  value = merge(
-    { for k, s in module.service : k => s.target_group_arn },
-    { for k, a in module.app : k => a.target_group_arn },
-  )
+  value = { for k, tg in aws_lb_target_group.this : k => tg.arn }
+}
+
+output "log_groups" {
+  value = { for k, g in aws_cloudwatch_log_group.this : k => g.name }
 }
 
 output "event_bus" {

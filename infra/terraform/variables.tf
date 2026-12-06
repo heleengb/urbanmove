@@ -16,10 +16,26 @@ variable "image_tag" {
   default     = "latest"
 }
 
-variable "desired_count" {
-  description = "Tareas por servicio. 0 apaga los servicios sin destruir nada."
+variable "instance_type" {
+  description = "El Learner Lab de AWS Academy solo permite instancias pequeñas (t3.small como máximo)."
+  type        = string
+  default     = "t3.small"
+}
+
+variable "instances" {
+  description = "Instancias deseadas en el Auto Scaling Group. 0 apaga los servicios sin destruir nada."
   type        = number
-  default     = 1
+  default     = 2
+}
+
+variable "min_instances" {
+  type    = number
+  default = 1
+}
+
+variable "max_instances" {
+  type    = number
+  default = 3
 }
 
 variable "allowed_cidrs" {

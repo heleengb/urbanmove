@@ -1,0 +1,33 @@
+#!/bin/bash
+# Arranque de cada instancia del Auto Scaling Group (Amazon Linux 2023).
+# Instala Docker, lee los secretos de SSM, descarga las imágenes de ECR y levanta los servicios.
+# Log del arranque en la instancia: /var/log/cloud-init-output.log
+set -euo pipefail
+
+REGION="${region}"
+dnf install -y docker
+systemctl enable --now docker
+mkdir -p /usr/libexec/docker/cli-plugins
+curl -fsSL "https://github.com/docker/compose/releases/download/${compose_version}/docker-compose-linux-x86_64" \
+  -o /usr/libexec/docker/cli-plugins/docker-compose
+chmod +x /usr/libexec/docker/cli-plugins/docker-compose
+
+# 1 GB de swap: los 12 procesos caben en los 2 GB de una t3.small, pero con poco margen.
+if [ ! -f /swapfile ]; then
+  fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+fi
+
+mkdir -p /opt/urbanmove && cd /opt/urbanmove
+echo "${compose_b64}" | base64 -d > docker-compose.yml
+
+# Secretos desde SSM Parameter Store (el perfil de instancia LabInstanceProfile da acceso).
+TOKEN=$(curl -sX PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
+INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+JWT_SECRET=$(aws ssm get-parameter --region "$REGION" --name "${jwt_parameter}" --with-decryption --query Parameter.Value --output text)
+ADMIN_PASSWORD=$(aws ssm get-parameter --region "$REGION" --name "${admin_parameter}" --with-decryption --query Parameter.Value --output text)
+umask 077
+printf 'JWT_SECRET=%s\nBOOTSTRAP_ADMIN_PASSWORD=%s\nINSTANCE_ID=%s\n' "$JWT_SECRET" "$ADMIN_PASSWORD" "$INSTANCE_ID" > .env
+
+aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${registry}"
+docker compose --env-file .env pull --quiet
+docker compose --env-file .env up -d

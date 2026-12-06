@@ -1,0 +1,23 @@
+# Generado por Terraform (infra/terraform/templates/docker-compose.yml.tftpl). No editar en la instancia.
+# Cada instancia del Auto Scaling Group ejecuta todos los servicios; el estado vive en DynamoDB,
+# SQS y EventBridge, así que las instancias son intercambiables.
+name: urbanmove
+
+services:
+%{ for name, svc in services ~}
+  ${name}:
+    image: ${registry}/urbanmove/${name}:${image_tag}
+    restart: unless-stopped
+    ports: ["${svc.port}:${svc.container_port}"]
+    env_file: [.env]
+    environment:
+%{ for key, value in svc.env ~}
+      ${key}: "${value}"
+%{ endfor ~}
+    logging:
+      driver: awslogs
+      options:
+        awslogs-group: /urbanmove/${name}
+        awslogs-region: ${region}
+        awslogs-stream: ${name}-$${INSTANCE_ID}
+%{ endfor ~}

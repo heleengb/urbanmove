@@ -53,7 +53,7 @@ mensajes claros; sin diseño elaborado.
 - [x] Mensajes claros cuando un servicio no está disponible (parar `history` y abrir Historial).
 - [x] Capturas de cada pantalla en `docs/evidencias/app-usuarios/` (para el informe).
 - [x] Lint y tests en verde (local).
-- [ ] CI en verde (pendiente del push).
+- [x] CI en verde.
 
 ## Resultado
 

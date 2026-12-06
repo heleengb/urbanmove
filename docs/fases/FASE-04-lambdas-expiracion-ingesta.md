@@ -73,9 +73,9 @@ mecanismo común para empaquetarlas y desplegarlas en LocalStack.
 - [x] En local, tras registrar un usuario, `awslocal s3 ls --recursive s3://urbanmove-datalake-local/trusted/`
       muestra `event_type=UserRegistered/...`.
 - [x] En local, una reserva no confirmada pasa a `EXPIRED` al vencer el retraso.
-- [ ] …y el vehículo vuelve a `AVAILABLE` (pendiente de la fase 03).
+- [x] …y el vehículo vuelve a `AVAILABLE` (verificado el 6 dic con la fase 03: `EXPIRED` + `AVAILABLE` a los 67 s con TTL 60).
 - [x] Zips generados con `scripts/package_lambda.sh --all`.
-- [ ] Job `lambdas` del CI en verde (pendiente del primer push de la rama).
+- [x] Job `lambdas` del CI en verde.
 
 ## Resultado
 
@@ -84,5 +84,4 @@ mecanismo común para empaquetarlas y desplegarlas en LocalStack.
 - Verificado en LocalStack: un registro real aparece en `raw/` y `trusted/` en ~4 s; una reserva
   `PENDING` caducada pasa a `EXPIRED` al vencer el retraso de la cola y su `ReservationExpired`
   también llega al Data Lake.
-- La expiración de extremo a extremo con un vehículo real (vuelta a `AVAILABLE`) queda pendiente de
-  la fase 03.
+- Con la fase 03 integrada, una reserva real sin confirmar expira y el vehículo vuelve a `AVAILABLE`.

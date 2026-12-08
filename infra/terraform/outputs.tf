@@ -31,7 +31,7 @@ output "event_bus" {
   value = { name = aws_cloudwatch_event_bus.main.name, arn = aws_cloudwatch_event_bus.main.arn }
 }
 
-# Para la fase 10 (Lambdas): colas de entrada y sus DLQ.
+# Colas de entrada de cada consumidor y sus DLQ.
 output "queues" {
   value = {
     for k, q in module.queue : k => {
@@ -63,4 +63,26 @@ output "admin_password" {
 
 output "subnet_ids" {
   value = data.aws_subnets.public.ids
+}
+
+output "datalake_bucket" {
+  value = aws_s3_bucket.datalake.bucket
+}
+
+output "lambdas" {
+  value = {
+    for k, l in module.lambda : k => {
+      function  = l.function_name
+      log_group = l.log_group
+      async_dlq = l.async_dlq_name
+    }
+  }
+}
+
+output "glue_database" {
+  value = aws_glue_catalog_database.urbanmove.name
+}
+
+output "athena_workgroup" {
+  value = aws_athena_workgroup.urbanmove.name
 }

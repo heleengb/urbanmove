@@ -32,6 +32,11 @@ data "aws_subnets" "public" {
 locals {
   bus_name = "urbanmove-bus"
 
+  service_names = [
+    "zones", "identity", "profiles", "reservations", "rides", "history", "inventory",
+    "availability", "telemetry", "maintenance", "relocation", "analytics",
+  ]
+
   # Dentro de cada instancia los servicios se llaman por la red de Docker Compose (como en local).
   common_env = {
     AWS_DEFAULT_REGION = var.aws_region
@@ -131,6 +136,15 @@ locals {
         CONSUMER_QUEUE = "history-events"
       }
     }
+    analytics = {
+      port  = 8012
+      paths = ["/analytics/*"]
+      # Salud de los demás servicios: dentro de la instancia, por la red de Compose.
+      env = merge(
+        { DATAMARTS_TABLE = "urbanmove-datamarts" },
+        { for name in local.service_names : "ANALYTICS_${upper(name)}_URL" => "http://${name}:8000" },
+      )
+    }
   }
 
   # Apps web (Streamlit). La app de usuarios recibe todo lo que no encaja con un servicio.
@@ -186,6 +200,7 @@ locals {
     "urbanmove-telemetry-processed" = { hash = "event_id", ttl = "expires_at" }
     "urbanmove-maintenance"         = { hash = "order_id", gsis = [{ name = "vehicle-index", hash_key = "vehicle_id", range_key = "created_at" }] }
     "urbanmove-relocation"          = { hash = "order_id" }
+    "urbanmove-datamarts"           = { hash = "mart", range = "bucket", ttl = "expires_at" }
   }
 
   # ------------------------------------------------------------------ colas por consumidor

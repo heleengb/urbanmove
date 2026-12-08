@@ -60,3 +60,15 @@ variable "log_retention_days" {
   type    = number
   default = 7
 }
+
+variable "datamarts_schedule" {
+  description = "Programación de datamart-builder y relocation-planner."
+  type        = string
+  default     = "rate(5 minutes)"
+}
+
+variable "datamart_builder_fail_mode" {
+  description = "true hace fallar a propósito datamart-builder (escenario de fallo: reintentos y DLQ)."
+  type        = bool
+  default     = false
+}

@@ -67,9 +67,20 @@ dashboard (enunciado secciones 8.2, 8.3 y 11.3).
 
 ## Criterios de aceptación
 
-- [ ] Tests de cada mart con eventos sintéticos (moto S3 + DynamoDB), incluidos los cálculos de la regla.
-- [ ] Tests del planner: zona en déficit → evento; sin déficit → nada; antirrebote de 15 min.
-- [ ] En local, flujo 11.3: `simulate_demand.py` → ingest → builder → planner → orden en
+- [x] Tests de cada mart con eventos sintéticos (moto S3 + DynamoDB), incluidos los cálculos de la regla.
+- [x] Tests del planner: zona en déficit → evento; sin déficit → nada; antirrebote de 15 min.
+- [x] En local, flujo 11.3: `simulate_demand.py` → ingest → builder → planner → orden en
       `GET :8011/relocation-orders` → completarla.
-- [ ] `GET :8012/analytics/demand` y `/fleet` devuelven datos coherentes con lo simulado.
-- [ ] `uv run pytest` completo en verde, lint limpio, CI en verde.
+- [x] `GET :8012/analytics/demand` y `/fleet` devuelven datos coherentes con lo simulado.
+- [x] `uv run pytest` completo en verde, lint limpio, CI en verde.
+
+## Resultado
+
+- Lambdas `lambdas/datamart-builder/` (cálculo en `marts.py`, sin AWS) y `lambdas/relocation-planner/`,
+  servicio `services/analytics/`, `scripts/simulate_demand.py`.
+- Decisiones: la foto de la flota usa el **último estado conocido** de cada vehículo
+  (`mart = vehicle_state`, escrituras condicionales), no solo la ventana de 24 h; la demanda cuenta
+  los viajes iniciados **sin** reserva (un viaje con reserva ya contó en su reserva); el exceso se
+  mide con los disponibles de toda la zona frente a su capacidad. Documentado en
+  `docs/architecture/reglas-negocio.md`.
+- Evidencias del flujo 11.3 en `docs/evidencias/fase-09-analitica-local.md`.

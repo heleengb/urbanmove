@@ -52,10 +52,26 @@ las programaciones, reutilizando los módulos de la fase 08.
 
 ## Criterios de aceptación
 
-- [ ] `terraform validate`/`fmt` en verde en el CI.
+- [x] `terraform validate`/`fmt` en verde en el CI.
 - [ ] En AWS: registrar un usuario → objeto en `raw/` y `trusted/` en segundos.
 - [ ] En AWS: el builder se ejecuta cada 5 min (ver CloudWatch Logs) y `SELECT … FROM demand` en
       Athena devuelve filas.
 - [ ] Reserva sin confirmar expira a los 10 min en AWS (Lambda `reservation-expiry`).
 - [ ] Capturas de Lambda, S3, Athena y CloudWatch en `docs/evidencias/aws/`.
 - [ ] `scripts/destroy.sh` lo elimina todo.
+
+## Resultado
+
+- `infra/terraform/modules/lambda_function/` (Lambda + log group 7 días + *event source mapping* SQS
+  con `ReportBatchItemFailures` y `maximum_concurrency = 5`, o regla programada en el bus `default`
+  con DLQ asíncrona y 2 reintentos), `lambdas.tf` (las 5 funciones, `LabRole`, URLs vía ALB,
+  `JWT_SECRET` desde SSM), `datalake.tf` (bucket con sufijo aleatorio, SSE-S3, bloqueo público,
+  `force_destroy`, *lifecycle* `raw/` → Glacier IR a 30 días; Glue `urbanmove` con tablas `events` y
+  una por mart con *partition projection*; workgroup de Athena `urbanmove` con límite de 1 GB).
+- `analytics` añadido al cómputo (puerto 8012, `/analytics/*` en el ALB) y tabla `urbanmove-datamarts`.
+- `deploy.sh` empaqueta las Lambdas antes del `apply`; `smoke_aws.sh` publica un evento de prueba y
+  espera a verlo en `trusted/`, y comprueba las 5 Lambdas; `destroy.sh` verifica también Lambdas,
+  bucket, colas, reglas programadas, Glue y Athena.
+- Consultas de ejemplo en `docs/analytics/consultas-athena.md`.
+- **Pendiente:** desplegar en el Learner Lab, comprobar los criterios marcados como pendientes y
+  guardar resultados de Athena y capturas en `docs/evidencias/aws/`.

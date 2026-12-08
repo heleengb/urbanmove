@@ -5,7 +5,8 @@
 #   ./scripts/deploy.sh --yes    # sin confirmación
 #
 # Pasos: comprobar credenciales -> crear repositorios ECR -> construir y subir las imágenes
-# (etiqueta = commit corto) -> terraform apply -> comprobación con scripts/smoke_aws.sh.
+# (etiqueta = commit corto) -> empaquetar las Lambdas -> terraform apply (cómputo, tablas, colas,
+# Lambdas, Data Lake, Glue/Athena) -> comprobación con scripts/smoke_aws.sh.
 #
 # COSTE: con todo encendido ~0,08 $/h (2 x t3.small + ALB). Al terminar la sesión: ./scripts/destroy.sh
 set -euo pipefail
@@ -68,6 +69,10 @@ for dir in "$ROOT"/apps/*/; do
   build_push "app-$name" -f "$dir/Dockerfile"
 done
 
+step "Empaquetar Lambdas"
+# Terraform sube build/lambdas/<nombre>.zip (necesita uv y zip).
+"$ROOT/scripts/package_lambda.sh" --all
+
 step "Infraestructura (terraform apply)"
 apply() { terraform -chdir="$TF" apply -input=false "${APPROVE[@]}" -var "image_tag=$TAG"; }
 if ! apply 2>&1 | tee /tmp/urbanmove-apply.log; then
@@ -93,6 +98,7 @@ Desplegado: $URL
   App de usuarios:  $URL/
   Admin:            $(terraform -chdir="$TF" output -raw admin_email) / terraform -chdir=infra/terraform output -raw admin_password
   Cargar la flota:  IDENTITY_URL=$URL INVENTORY_URL=$URL ADMIN_PASSWORD=\$(terraform -chdir=infra/terraform output -raw admin_password) uv run python scripts/seed_fleet.py
+  Data Lake:        s3://$(terraform -chdir="$TF" output -raw datalake_bucket) (Athena: workgroup urbanmove, base de datos urbanmove)
 
 Recuerda destruirlo al terminar la sesión: ./scripts/destroy.sh
 EOF

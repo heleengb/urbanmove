@@ -12,9 +12,11 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "analytics",
     "app-users",
     "availability",
     "datalake-ingest",
+    "datamart-builder",
     "history",
     "identity",
     "inventory",
@@ -22,6 +24,7 @@ members = [
     "maintenance-detector",
     "profiles",
     "relocation",
+    "relocation-planner",
     "reservation-expiry",
     "reservations",
     "rides",
@@ -45,6 +48,29 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/e8/de/9731304fae332b5783fdc3ed18531dfaf4a3cc62a66aaaa74c047355b70f/altair-6.3.0.tar.gz", hash = "sha256:fa632121aca6d0fcb198a3d8a9f7d937fa5b7518ec947951cfffb44e736d97c8", size = 766362, upload-time = "2026-09-15T06:38:03.623Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ca/b9/10a8bb13a0462e0bc4e02c0b7b8237dc24ab590f5bb4be94bec5e8f1d532/altair-6.3.0-py3-none-any.whl", hash = "sha256:7defb6ca730676dfc99a299768e2769f51585fcb3dc960ea71aacc368929d65e", size = 797192, upload-time = "2026-09-15T06:38:01.791Z" },
+]
+
+[[package]]
+name = "analytics"
+version = "0.1.0"
+source = { editable = "services/analytics" }
+dependencies = [
+    { name = "boto3" },
+    { name = "fastapi" },
+    { name = "httpx" },
+    { name = "pydantic" },
+    { name = "urbanmove-common", extra = ["service"] },
+    { name = "uvicorn", extra = ["standard"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "boto3", specifier = ">=1.38" },
+    { name = "fastapi", specifier = ">=0.115" },
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "pydantic", specifier = ">=2.10" },
+    { name = "urbanmove-common", extras = ["service"], editable = "libs/common" },
+    { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
 ]
 
 [[package]]
@@ -473,6 +499,17 @@ requires-dist = [
     { name = "jsonschema", specifier = ">=4.23" },
     { name = "urbanmove-common", editable = "libs/common" },
 ]
+
+[[package]]
+name = "datamart-builder"
+version = "0.1.0"
+source = { editable = "lambdas/datamart-builder" }
+dependencies = [
+    { name = "urbanmove-common" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "urbanmove-common", editable = "libs/common" }]
 
 [[package]]
 name = "dnspython"
@@ -1651,6 +1688,17 @@ requires-dist = [
     { name = "urbanmove-common", extras = ["service"], editable = "libs/common" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.34" },
 ]
+
+[[package]]
+name = "relocation-planner"
+version = "0.1.0"
+source = { editable = "lambdas/relocation-planner" }
+dependencies = [
+    { name = "urbanmove-common" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "urbanmove-common", editable = "libs/common" }]
 
 [[package]]
 name = "requests"

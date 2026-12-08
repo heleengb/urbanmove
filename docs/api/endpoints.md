@@ -204,4 +204,22 @@ a origen al cancelar).
 | GET | `/analytics/maintenance` | ADMIN | Órdenes abiertas/en curso/completadas, tiempo fuera de servicio |
 | GET | `/analytics/operations` | ADMIN | Órdenes de recolocación y su retraso |
 | GET | `/analytics/users` | ADMIN | Usuarios activos por período, top usuarios |
-| GET | `/analytics/system-health` | ADMIN | Estado `/health` de los servicios, mensajes en DLQs, errores recientes |
+| GET | `/analytics/system-health` | ADMIN | Estado `/health` de los servicios, mensajes en DLQs, frescura de los data marts |
+
+Filtros comunes (query): `zone_id`, `vehicle_type` (`BIKE`/`SCOOTER`), `from`, `to` (ISO 8601, resolución
+de hora). `fleet` es una foto (sin `from`/`to`); `demand` sin fechas devuelve la última foto y con
+fechas la última de cada hora. Respuesta de los marts:
+
+```json
+{
+  "mart": "demand",
+  "updated_at": "2026-12-08T14:30:19+00:00",
+  "rows": [{"bucket": "2026-12-08T14#triana#BIKE", "hour": "2026-12-08T14", "zone_id": "triana", "vehicle_type": "BIKE", "...": "..."}],
+  "totals": {"reservations": 6, "...": "..."},
+  "summary": {"...": "fila resumen de la ventana de 24 h: top usuarios, rutas frecuentes, órdenes por estado..."}
+}
+```
+
+`demand` añade `window`, `deficit[]` y `surplus[]`. `system-health` devuelve `status` (`ok`/`degraded`),
+`services[]` (`service`, `status` `up`/`down`, `latency_ms`, `consumer`), `dlqs[]` (`queue`, `messages`),
+`dlq_messages` y `datamarts` (`last_build_at`, `age_minutes`, `stale` si lleva > 15 min sin construirse).

@@ -160,6 +160,27 @@ services:
       RELOCATION_TABLE: urbanmove-relocation
       CONSUMER_QUEUE: relocation-events
 
+  analytics:
+    <<: *service
+    build: { context: ., dockerfile: services/Dockerfile, args: { SERVICE: analytics } }
+    ports: ["8012:8000"]
+    environment:
+      <<: *aws-env
+      DATAMARTS_TABLE: urbanmove-datamarts
+      # Servicios cuya salud muestra /analytics/system-health (ANALYTICS_<SERVICIO>_URL).
+      ANALYTICS_ZONES_URL: http://zones:8000
+      ANALYTICS_IDENTITY_URL: http://identity:8000
+      ANALYTICS_PROFILES_URL: http://profiles:8000
+      ANALYTICS_RESERVATIONS_URL: http://reservations:8000
+      ANALYTICS_RIDES_URL: http://rides:8000
+      ANALYTICS_HISTORY_URL: http://history:8000
+      ANALYTICS_INVENTORY_URL: http://inventory:8000
+      ANALYTICS_AVAILABILITY_URL: http://availability:8000
+      ANALYTICS_TELEMETRY_URL: http://telemetry:8000
+      ANALYTICS_MAINTENANCE_URL: http://maintenance:8000
+      ANALYTICS_RELOCATION_URL: http://relocation:8000
+      ANALYTICS_ANALYTICS_URL: http://analytics:8000
+
   app-users:
     build: { context: ., dockerfile: apps/users/Dockerfile }
     ports: ["8501:8501"]

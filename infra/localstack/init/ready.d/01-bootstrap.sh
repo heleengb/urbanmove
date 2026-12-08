@@ -63,9 +63,12 @@ table urbanmove-incidents    incident_id    "" vehicle-index     vehicle_id     
 table urbanmove-telemetry-processed event_id
 table urbanmove-maintenance  order_id       "" vehicle-index     vehicle_id     created_at
 table urbanmove-relocation   order_id
+table urbanmove-datamarts    mart           bucket
 
 # Las marcas de eventos procesados caducan solas (ProcessedEvents.TTL_SECONDS).
 awslocal dynamodb update-time-to-live --table-name urbanmove-telemetry-processed   --time-to-live-specification Enabled=true,AttributeName=expires_at >/dev/null 2>&1 || true
+# Filas horarias de los data marts y marcas del planificador: caducan a los 7 días / 1 día.
+awslocal dynamodb update-time-to-live --table-name urbanmove-datamarts --time-to-live-specification Enabled=true,AttributeName=expires_at >/dev/null 2>&1 || true
 
 # ----------------------------------------------------------------------------- Consumidores
 # consumer <cola> <patrón-json> [delay_segundos]

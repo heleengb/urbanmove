@@ -13,10 +13,12 @@ Todos los valores son configurables por variable de entorno en el servicio o Lam
 | Coste bicicleta | 0,50 € + 0,10 €/min | `PRICE_BIKE_*` | rides |
 | Coste patinete | 0,50 € + 0,20 €/min | `PRICE_SCOOTER_*` | rides |
 | Duración facturable | minutos redondeados hacia arriba (mínimo 1) | — | rides |
-| Déficit de zona | < 3 disponibles **y** > 10 intentos (reservas + rechazos + viajes iniciados) en la última hora | `DEFICIT_MIN_AVAILABLE=3`, `DEFICIT_MIN_DEMAND=10` | relocation-planner |
-| Exceso de zona (origen de recolocación) | zona con más disponibles por encima del 50 % de su capacidad | `SURPLUS_RATIO=0.5` | relocation-planner |
+| Déficit de zona | < 3 disponibles del tipo **y** > 10 intentos (reservas + rechazos + viajes iniciados **sin** reserva, para no contar dos veces el mismo intento) en la última hora | `DEFICIT_MIN_AVAILABLE=3`, `DEFICIT_MIN_DEMAND=10` | relocation-planner |
+| Exceso de zona (origen de recolocación) | disponibles de la zona (todos los tipos) por encima del 50 % de su capacidad; excedente = `disponibles zona - ⌊0,5 × capacidad⌋`, limitado a los disponibles del tipo | `SURPLUS_RATIO=0.5` | relocation-planner |
 | Vehículos a mover | `min(excedente origen, 3 - disponibles destino + 2)` | — | relocation-planner |
 | Frecuencia de data marts y recolocación | cada 5 min | `rate(5 minutes)` | datamart-builder, relocation-planner |
+| Antirrebote del planificador | 1 `DemandHotspotDetected` por zona destino cada 15 min | `COOLDOWN_MINUTES=15` | relocation-planner |
+| Ventana de los data marts | últimas 24 h (la flota usa el último estado conocido de cada vehículo) | `WINDOW_HOURS=24` | datamart-builder |
 
 ## Tipos de vehículo
 

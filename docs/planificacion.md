@@ -26,8 +26,8 @@ Desarrollo del **20 de noviembre al 7 de diciembre**; del 8 al 14 de diciembre, 
 | [06](fases/FASE-06-app-usuarios.md) | Tomás | 30 nov – 1 dic | App web de usuarios (Streamlit) | 02, 03 | ✅ |
 | [07](fases/FASE-07-deteccion-recolocacion.md) | Helen | 2 dic | Lambda `maintenance-detector`, servicio `relocation` | 05 | ✅ |
 | [08](fases/FASE-08-terraform-computo.md) | Tomás | 2 – 4 dic | Terraform: red, ECR, EC2 Auto Scaling + Compose, ALB, tablas y colas, despliegue | 01–03 | ✅ |
-| [09](fases/FASE-09-analitica.md) | Helen | 3 – 4 dic | Lambdas `datamart-builder` y `relocation-planner`, servicio `analytics` | 04, 07 | |
-| [10](fases/FASE-10-terraform-datos-eventos.md) | Helen | 5 dic | Terraform: Lambdas, S3 Data Lake, Glue/Athena, programaciones | 08, 09 | |
+| [09](fases/FASE-09-analitica.md) | Helen | 3 – 4 dic | Lambdas `datamart-builder` y `relocation-planner`, servicio `analytics` | 04, 07 | ✅ |
+| [10](fases/FASE-10-terraform-datos-eventos.md) | Helen | 5 dic | Terraform: Lambdas, S3 Data Lake, Glue/Athena, programaciones | 08, 09 | 🟡 código listo; falta desplegar y capturar evidencias en AWS |
 | [11](fases/FASE-11-dashboard-observabilidad.md) | Tomás | 5 – 7 dic | Dashboard, CloudWatch, escenarios de fallo, prueba de carga | 09, 10 | |
 | [12](fases/FASE-12-app-mantenimiento-docs.md) | Helen | 6 – 7 dic | App web de mantenimiento, documentación arquitectónica final (C4, secuencias, AsyncAPI) | 07, 09 | |
 | — | Ambos | 8 – 14 dic | Informe PDF, evidencias, limpieza de recursos AWS, ensayo de la defensa | todas | |
@@ -48,7 +48,7 @@ gantt
   03 Inventario y disponibilidad :done, h3, 2026-11-27, 2026-11-29
   05 Telemetría y mantenimiento  :done, h5, 2026-11-30, 2026-12-01
   07 Detección y recolocación    :done, h7, 2026-12-02, 2026-12-02
-  09 Analítica                   :h9, 2026-12-03, 2026-12-04
+  09 Analítica                   :done, h9, 2026-12-03, 2026-12-04
   10 Terraform datos/eventos     :h10, 2026-12-05, 2026-12-05
   12 App mantenimiento y docs    :h12, 2026-12-06, 2026-12-07
   section Ambos

@@ -12,7 +12,7 @@ libs/common/          Utilidades compartidas: envelope de eventos, logging JSON,
 services/<servicio>/  Un microservicio por carpeta (FastAPI + Dockerfile + tests)
 lambdas/<nombre>/     Funciones Lambda (paquete Python + tests)
 apps/                 Clientes: app de usuarios, app de mantenimiento, dashboard
-infra/terraform/      Infraestructura AWS como código (ECS, ALB, DynamoDB, EventBridge/SQS, SSM)
+infra/terraform/      Infraestructura AWS como código (EC2 + ALB, DynamoDB, EventBridge/SQS, Lambdas, S3/Glue/Athena)
 infra/localstack/     Inicialización del entorno local (tablas, bus, bucket, semillas)
 scripts/aws-lab/      Laboratorios manuales con AWS CLI
 docs/                 Arquitectura, ADRs, contratos de API y de eventos
@@ -48,6 +48,7 @@ y los datos semilla.
 | telemetry | http://localhost:8009 | http://localhost:8009/docs |
 | maintenance | http://localhost:8010 | http://localhost:8010/docs |
 | relocation | http://localhost:8011 | http://localhost:8011/docs |
+| analytics | http://localhost:8012 | http://localhost:8012/docs |
 | app-users | http://localhost:8501 | — |
 | LocalStack | http://localhost:4566 | — |
 
@@ -112,14 +113,15 @@ curl localhost:8008/vehicles/bike-001/status -H "Authorization: Bearer $ADMIN"  
 ### Recolocación
 
 `relocation` (`:8011/relocation-orders`) crea órdenes a mano o al recibir `DemandHotspotDetected`
-(lo publicará `relocation-planner` en la fase 09). Una orden abierta por zona destino. Para probarlo
-sin el planificador, publicar el evento a mano en el bus local:
+(lo publica `relocation-planner`, ver [Analítica](#analítica-y-recolocación-automática)). Una orden
+abierta por zona destino. Para probarlo sin el planificador, publicar el evento a mano en el bus
+local (`event_id` debe ser un UUID para que el Data Lake no lo mande a `quarantine/`):
 
 ```bash
 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1   aws --endpoint-url http://localhost:4566 events put-events --entries '[{
     "EventBusName": "urbanmove-bus", "Source": "urbanmove.relocation-planner",
     "DetailType": "DemandHotspotDetected",
-    "Detail": "{\"event_id\":\"demo-1\",\"event_type\":\"DemandHotspotDetected\",\"schema_version\":\"1.0\",\"timestamp\":\"2026-12-02T10:00:00+00:00\",\"source\":\"urbanmove.relocation-planner\",\"correlation_id\":\"demo-hotspot\",\"data\":{\"target_zone_id\":\"vegueta\",\"source_zone_id\":\"las-canteras\",\"vehicle_type\":\"BIKE\",\"available\":1,\"demand_last_hour\":14,\"suggested_quantity\":2,\"window_start\":\"2026-12-02T09:00:00+00:00\",\"window_end\":\"2026-12-02T10:00:00+00:00\"}}"
+    "Detail": "{\"event_id\":\"5f0c8a52-6f7e-4d0a-9a51-0c1d2e3f4a5b\",\"event_type\":\"DemandHotspotDetected\",\"schema_version\":\"1.0\",\"timestamp\":\"2026-12-02T10:00:00+00:00\",\"source\":\"urbanmove.relocation-planner\",\"correlation_id\":\"demo-hotspot\",\"data\":{\"target_zone_id\":\"vegueta\",\"source_zone_id\":\"las-canteras\",\"vehicle_type\":\"BIKE\",\"available\":1,\"demand_last_hour\":14,\"suggested_quantity\":2,\"window_start\":\"2026-12-02T09:00:00+00:00\",\"window_end\":\"2026-12-02T10:00:00+00:00\"}}"
   }]'
 curl localhost:8011/relocation-orders -H "Authorization: Bearer $ADMIN"     # orden AUTO CREATED
 ```
@@ -129,6 +131,48 @@ Después: `POST /{id}/assign` (opcional) → `POST /{id}/start` (retira hasta `q
 `vegueta`; `delay_min` desde la creación). `POST /{id}/cancel` de una orden en curso devuelve los
 vehículos a la zona origen. Orden manual: `POST /relocation-orders` con
 `{"source_zone_id", "target_zone_id", "vehicle_type", "quantity"}`.
+
+### Analítica y recolocación automática
+
+La Lambda **`datamart-builder`** (cada 5 min) lee de `trusted/` los eventos de las últimas 24 h y
+recalcula 7 data marts (`users`, `reservations`, `rides`, `fleet`, `maintenance`, `operations`,
+`demand`) por zona, hora y tipo. Los escribe en DynamoDB `urbanmove-datamarts` (lecturas rápidas) y
+en `s3://…/curated/domain=<mart>/date=/hour=/part.json` (Athena). **`relocation-planner`** (cada
+5 min) lee el mart `demand` y, si una zona tiene < 3 disponibles y > 10 intentos en la última hora,
+publica `DemandHotspotDetected` con la zona de mayor exceso como origen (como mucho uno por zona cada
+15 min). El servicio **`analytics`** (`:8012`, rol ADMIN) expone los marts al dashboard:
+`/analytics/fleet`, `/demand`, `/reservations`, `/rides`, `/maintenance`, `/operations`, `/users` (filtros
+`zone_id`, `vehicle_type`, `from`, `to`) y `/analytics/system-health` (salud de cada servicio, mensajes
+en las DLQ y antigüedad de los data marts).
+
+**Flujo 11.3 paso a paso** (demanda → orden de recolocación automática):
+
+```bash
+docker compose up -d --build --wait
+./scripts/deploy_lambdas_local.sh                  # las 5 Lambdas (en Windows: ver Notas)
+uv run python scripts/seed_fleet.py                # 40 vehículos, 5 bicis por zona
+uv run python scripts/simulate_demand.py           # triana se queda sin bicis, vegueta acumula
+```
+
+`simulate_demand.py` crea usuarios de prueba que reservan y usan las 5 bicis de triana, otros 8 que
+intentan reservarlas (rechazadas: demanda insatisfecha) y termina los viajes en vegueta. Después, en
+lugar de esperar a la programación de 5 min, invocar las Lambdas a mano:
+
+```bash
+export AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1
+aws --endpoint-url http://localhost:4566 lambda invoke --function-name datamart-builder /dev/stdout
+aws --endpoint-url http://localhost:4566 lambda invoke --function-name relocation-planner /dev/stdout
+# {"published": ["triana"], ...}
+curl "localhost:8012/analytics/demand?vehicle_type=BIKE" -H "Authorization: Bearer $ADMIN"  # triana DEFICIT, vegueta SURPLUS
+curl localhost:8011/relocation-orders -H "Authorization: Bearer $ADMIN"                     # orden AUTO vegueta -> triana
+curl -X POST localhost:8011/relocation-orders/<order_id>/start    -H "Authorization: Bearer $ADMIN"
+curl -X POST localhost:8011/relocation-orders/<order_id>/complete -H "Authorization: Bearer $ADMIN"
+```
+
+También se puede acortar la programación: `DATAMARTS_SCHEDULE="rate(1 minute)" ./scripts/deploy_lambdas_local.sh`.
+Escenario de fallo: `FAIL_MODE=true ./scripts/deploy_lambdas_local.sh datamart-builder` (el builder
+falla, los marts dejan de actualizarse y `/analytics/system-health` los marca `stale`).
+Evidencias en `docs/evidencias/fase-09-analitica-local.md`.
 
 Parar y borrar el entorno: `docker compose down`.
 
@@ -154,6 +198,8 @@ Capturas en `docs/evidencias/app-usuarios/`.
 | `reservation-expiry` | `reservation-expiry` (retraso = TTL de reserva) | Llama a `POST /reservations/{id}/expire` |
 | `datalake-ingest` | `datalake-ingest` (todos los eventos) | Escribe en S3 `raw/`, `trusted/` o `quarantine/` |
 | `maintenance-detector` | `maintenance-detector` (`TelemetryReported`, `IncidentReported`) | Publica `VehicleBatteryLow` / `VehicleMaintenanceRequired` (umbrales `BATTERY_LOW_THRESHOLD`, `USES_BEFORE_REVISION`) |
+| `datamart-builder` | programada `rate(5 minutes)` | Recalcula los 7 data marts (DynamoDB `urbanmove-datamarts` + S3 `curated/`) |
+| `relocation-planner` | programada `rate(5 minutes)` | Publica `DemandHotspotDetected` para zonas en déficit (antirrebote 15 min) |
 
 ```bash
 ./scripts/package_lambda.sh --all     # genera build/lambdas/<nombre>.zip (python3.13, x86_64)
@@ -180,7 +226,13 @@ Infraestructura en `infra/terraform/` ([ADR-0004](docs/adr/0004-despliegue-ec2-a
 imágenes en ECR; un **Auto Scaling Group de EC2** (2 × `t3.small`, máx. 3, escalado por CPU) donde
 cada instancia ejecuta todos los servicios con Docker Compose; un ALB con un target group y una regla
 por prefijo de ruta para cada servicio; DynamoDB, EventBridge + SQS/DLQ por consumidor, secretos en
-SSM y logs en CloudWatch. Sin NAT Gateway; todo con `LabRole`/`LabInstanceProfile`.
+SSM y logs en CloudWatch. Las 5 Lambdas (`lambdas.tf`): las de SQS con *event source mapping*
+(lotes de 10, fallo parcial, concurrencia máxima 5) y las programadas con una regla `rate(5 minutes)`
+y DLQ de invocación asíncrona. Data Lake en S3 (`datalake.tf`: cifrado SSE-S3, sin acceso público,
+`raw/` a Glacier IR a los 30 días) catalogado en Glue con *partition projection* y consultable con
+Athena (workgroup `urbanmove`, consultas de ejemplo en
+[docs/analytics/consultas-athena.md](docs/analytics/consultas-athena.md)).
+Sin NAT Gateway; todo con `LabRole`/`LabInstanceProfile`.
 (ECS no está disponible en el Learner Lab: ver [ADR-0003](docs/adr/0003-despliegue-ecs-fargate.md).)
 
 Requisitos: **Learner Lab** de AWS Academy arrancado (los laboratorios de los módulos de un curso
@@ -188,8 +240,8 @@ tienen aún menos permisos), credenciales de *AWS Details > AWS CLI* en `~/.aws/
 Docker y Terraform.
 
 ```bash
-./scripts/deploy.sh        # ECR -> build/push de imágenes -> terraform apply -> smoke test (~15 min)
-./scripts/smoke_aws.sh     # salud de cada servicio en cada instancia, rutas y flujo por eventos
+./scripts/deploy.sh        # ECR -> imágenes -> zips de Lambdas -> terraform apply -> smoke test (~15 min)
+./scripts/smoke_aws.sh     # salud de cada servicio, rutas, flujo por eventos, Data Lake y Lambdas
 ./scripts/destroy.sh       # destruye todo y comprueba que no queda nada de pago
 ```
 
@@ -200,7 +252,17 @@ URL=$(terraform -chdir=infra/terraform output -raw alb_url)
 IDENTITY_URL=$URL INVENTORY_URL=$URL \
   ADMIN_PASSWORD=$(terraform -chdir=infra/terraform output -raw admin_password) \
   uv run python scripts/seed_fleet.py
+# Demo de recolocación automática en AWS
+IDENTITY_URL=$URL AVAILABILITY_URL=$URL RESERVATIONS_URL=$URL RIDES_URL=$URL \
+  ADMIN_PASSWORD=$(terraform -chdir=infra/terraform output -raw admin_password) \
+  uv run python scripts/simulate_demand.py
+aws lambda invoke --function-name datamart-builder /dev/stdout     # o esperar 5 min
+aws lambda invoke --function-name relocation-planner /dev/stdout
 ```
+
+El escenario de fallo del builder se activa con
+`terraform -chdir=infra/terraform apply -var datamart_builder_fail_mode=true` (reintentos de la
+invocación asíncrona y, después, mensaje en la DLQ `datamart-builder-dlq`).
 
 **Coste estimado** con todo encendido: ~0,08 $/h (2 × `t3.small` ≈ 0,042 $/h, ALB ≈ 0,025 $/h,
 IPs públicas ≈ 0,01 $/h; DynamoDB, SQS, EventBridge y SSM son casi gratis con este volumen).
@@ -244,6 +306,8 @@ build + smoke test de la imagen Docker de cada servicio.
 
 - **SELinux (Fedora/RHEL):** los volúmenes del compose usan la opción `:z` y LocalStack usa
   `security_opt: label=disable` para poder lanzar Lambdas a través de `docker.sock`.
+- **Windows sin `aws` ni `zip`:** ejecutar `deploy_lambdas_local.sh` dentro de un contenedor en la
+  red del compose: `MSYS_NO_PATHCONV=1 docker run --rm --network urbanmove_default -v "$(pwd -W):/repo" -w /repo -e LOCALSTACK_URL=http://localstack:4566 -e UV_PROJECT_ENVIRONMENT=/tmp/venv python:3.13-slim bash -c "apt-get update -qq && apt-get install -y -qq zip && pip install -q awscli uv && ./scripts/deploy_lambdas_local.sh"`.
 - **Puerto de LocalStack ocupado** (otro proyecto): `LOCALSTACK_PORT=4567 docker compose up -d` y
   `LOCALSTACK_URL=http://localhost:4567 ./scripts/deploy_lambdas_local.sh`.
 - **LocalStack:** se usa `4.14.0` porque las versiones `2026.x` requieren

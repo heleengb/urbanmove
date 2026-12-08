@@ -4,6 +4,8 @@
 #      (las instancias instalan Docker y descargan las 12 imágenes al arrancar).
 #   2. Rutas públicas a través del ALB (zonas, login de admin, app web).
 #   3. Flujo por eventos real: registro -> UserRegistered -> EventBridge -> SQS -> perfil creado.
+#   4. Data Lake: un evento de prueba publicado en el bus aparece en S3 trusted/ (datalake-ingest).
+#   5. Las 5 Lambdas están activas.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -58,5 +60,27 @@ for _ in $(seq 1 15); do
   sleep 2
 done
 [[ "$profile" == "200" ]] && ok "perfil creado por evento (correlation smoke-$EMAIL)" || ko "perfil no creado ($profile)"
+
+echo "Data Lake (evento de prueba -> EventBridge -> SQS -> datalake-ingest -> S3 trusted/):"
+BUCKET="$(terraform -chdir="$TF" output -raw datalake_bucket)"
+BUS="$(terraform -chdir="$TF" output -json event_bus | python3 -c 'import json,sys; print(json.load(sys.stdin)["name"])')"
+EVENT_ID="$(python3 -c 'import uuid; print(uuid.uuid4())')"
+NOW="$(date -u +%Y-%m-%dT%H:%M:%S+00:00)"
+DETAIL="{\"event_id\":\"$EVENT_ID\",\"event_type\":\"SmokeTestPerformed\",\"schema_version\":\"1.0\",\"timestamp\":\"$NOW\",\"source\":\"urbanmove.smoke\",\"correlation_id\":\"smoke-$EVENT_ID\",\"data\":{\"by\":\"smoke_aws.sh\"}}"
+ENTRY="$(python3 -c 'import json,sys; print(json.dumps([{"EventBusName": sys.argv[1], "Source": "urbanmove.smoke", "DetailType": "SmokeTestPerformed", "Detail": sys.argv[2]}]))' "$BUS" "$DETAIL")"
+aws events put-events --entries "$ENTRY" >/dev/null
+KEY="trusted/event_type=SmokeTestPerformed/year=$(date -u +%Y)/month=$(date -u +%m)/day=$(date -u +%d)/$EVENT_ID.json"
+found=""
+for _ in $(seq 1 20); do
+  aws s3api head-object --bucket "$BUCKET" --key "$KEY" >/dev/null 2>&1 && found=1 && break
+  sleep 3
+done
+[[ -n "$found" ]] && ok "s3://$BUCKET/$KEY" || ko "el evento $EVENT_ID no llegó a trusted/ en 60 s"
+
+echo "Lambdas:"
+for fn in reservation-expiry datalake-ingest maintenance-detector datamart-builder relocation-planner; do
+  state="$(aws lambda get-function --function-name "$fn" --query Configuration.State --output text 2>/dev/null || echo missing)"
+  [[ "$state" == "Active" ]] && ok "$fn ($state)" || ko "$fn ($state)"
+done
 
 exit "$FAILED"

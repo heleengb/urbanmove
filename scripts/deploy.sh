@@ -98,7 +98,7 @@ Desplegado: $URL
   App de usuarios:  $URL/
   Admin:            $(terraform -chdir="$TF" output -raw admin_email) / terraform -chdir=infra/terraform output -raw admin_password
   Cargar la flota:  IDENTITY_URL=$URL INVENTORY_URL=$URL ADMIN_PASSWORD=\$(terraform -chdir=infra/terraform output -raw admin_password) uv run python scripts/seed_fleet.py
-  Data Lake:        s3://$(terraform -chdir="$TF" output -raw datalake_bucket) (Athena: workgroup urbanmove, base de datos urbanmove)
+  Data Lake:        s3://$(terraform -chdir="$TF" output -raw datalake_bucket) (Athena/Glue solo con -var enable_athena=true; el Learner Lab no los permite)
 
 Recuerda destruirlo al terminar la sesión: ./scripts/destroy.sh
 EOF

@@ -231,7 +231,8 @@ SSM y logs en CloudWatch. Las 5 Lambdas (`lambdas.tf`): las de SQS con *event so
 y DLQ de invocación asíncrona. Data Lake en S3 (`datalake.tf`: cifrado SSE-S3, sin acceso público,
 `raw/` a Glacier IR a los 30 días) catalogado en Glue con *partition projection* y consultable con
 Athena (workgroup `urbanmove`, consultas de ejemplo en
-[docs/analytics/consultas-athena.md](docs/analytics/consultas-athena.md)).
+[docs/analytics/consultas-athena.md](docs/analytics/consultas-athena.md)). El Learner Lab no permite
+Glue, así que el catálogo y Athena solo se crean con `-var enable_athena=true` en una cuenta normal.
 Sin NAT Gateway; todo con `LabRole`/`LabInstanceProfile`.
 (ECS no está disponible en el Learner Lab: ver [ADR-0003](docs/adr/0003-despliegue-ecs-fargate.md).)
 

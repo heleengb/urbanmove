@@ -127,6 +127,21 @@ ORDER BY "timestamp";
 
 ## Resultados en AWS
 
-> **Pendiente:** ejecutar las consultas tras `./scripts/deploy.sh` + `scripts/seed_fleet.py` +
-> `scripts/simulate_demand.py` (contra la URL del ALB) y una ejecución de `datamart-builder`, y
-> pegar aquí la salida de cada una (o las capturas en `docs/evidencias/aws/athena-*.png`).
+**No se pueden ejecutar en el Learner Lab de AWS Academy:** su rol no permite ninguna acción de Glue
+(`glue:CreateDatabase` → *no identity-based policy allows the action*), y sin catálogo de Glue Athena
+no tiene tablas. Por eso el catálogo y el workgroup se crean solo con `enable_athena = true`
+(`infra/terraform/variables.tf`), pensado para una cuenta de AWS normal:
+
+```bash
+terraform -chdir=infra/terraform apply -var enable_athena=true
+```
+
+En el despliegue del 2026-12-09 (ver
+[docs/evidencias/aws/fase-10-datos-eventos.md](../evidencias/aws/fase-10-datos-eventos.md)) los
+mismos datos se comprobaron por las otras dos vías:
+
+- **S3:** `trusted/event_type=…/` con 150 eventos y `curated/domain=<mart>/date=2026-12-09/hour=03/`
+  con los ficheros JSON Lines que leerían estas tablas.
+- **`/analytics/*`** (DynamoDB `urbanmove-datamarts`, mismas filas que `curated/`): p. ej. la
+  consulta 1 equivale a `GET /analytics/demand?vehicle_type=BIKE`, que devolvió triana `DEFICIT`
+  (0 disponibles, 13 intentos en la última hora) y vegueta `SURPLUS` (10 disponibles, exceso 8).

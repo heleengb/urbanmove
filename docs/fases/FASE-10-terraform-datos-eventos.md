@@ -53,12 +53,14 @@ las programaciones, reutilizando los módulos de la fase 08.
 ## Criterios de aceptación
 
 - [x] `terraform validate`/`fmt` en verde en el CI.
-- [ ] En AWS: registrar un usuario → objeto en `raw/` y `trusted/` en segundos.
-- [ ] En AWS: el builder se ejecuta cada 5 min (ver CloudWatch Logs) y `SELECT … FROM demand` en
-      Athena devuelve filas.
-- [ ] Reserva sin confirmar expira a los 10 min en AWS (Lambda `reservation-expiry`).
-- [ ] Capturas de Lambda, S3, Athena y CloudWatch en `docs/evidencias/aws/`.
-- [ ] `scripts/destroy.sh` lo elimina todo.
+- [x] En AWS: registrar un usuario → objeto en `raw/` y `trusted/` en segundos.
+- [x] En AWS: el builder se ejecuta cada 5 min (ver CloudWatch Logs). ~~`SELECT … FROM demand` en
+      Athena devuelve filas~~: el Learner Lab no permite Glue; se comprueba con `/analytics/demand`
+      y `curated/` en S3 (ver Resultado).
+- [x] Reserva sin confirmar expira a los 10 min en AWS (Lambda `reservation-expiry`).
+- [x] Evidencias de Lambda, S3 y CloudWatch en `docs/evidencias/aws/fase-10-datos-eventos.md`
+      (salidas de la CLI; Athena no disponible).
+- [x] `scripts/destroy.sh` lo elimina todo.
 
 ## Resultado
 
@@ -73,5 +75,13 @@ las programaciones, reutilizando los módulos de la fase 08.
   espera a verlo en `trusted/`, y comprueba las 5 Lambdas; `destroy.sh` verifica también Lambdas,
   bucket, colas, reglas programadas, Glue y Athena.
 - Consultas de ejemplo en `docs/analytics/consultas-athena.md`.
-- **Pendiente:** desplegar en el Learner Lab, comprobar los criterios marcados como pendientes y
-  guardar resultados de Athena y capturas en `docs/evidencias/aws/`.
+- **Desplegado en el Learner Lab el 2026-12-09** ([evidencias](../evidencias/aws/fase-10-datos-eventos.md)):
+  `smoke_aws.sh` en verde, 150 eventos en `raw/`/`trusted/`, marts en `curated/`, reserva expirada a
+  los 600 s exactos y orden `AUTO` vegueta → triana creada por `relocation-planner` 6 min después de
+  `simulate_demand.py`. Después, `destroy.sh` sin restos.
+- **Ajustes por el Learner Lab:** deniega `s3:GetBucketObjectLockConfiguration`, que
+  `aws_s3_bucket` lee siempre, así que el bucket se crea con la CLI (`terraform_data`) y el resto de
+  su configuración sigue en Terraform; y no permite Glue, así que Glue/Athena quedan tras
+  `enable_athena` (por defecto `false`). También se corrigió el `count` del *event source mapping*,
+  que dependía del ARN de la cola (desconocido al planificar), y se añadió `.dockerignore` (el
+  contexto de build pasaba de 1,3 GB a < 2 MB).

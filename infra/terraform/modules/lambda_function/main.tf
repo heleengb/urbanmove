@@ -38,7 +38,7 @@ variable "log_retention_days" {
 }
 
 variable "queue_arn" {
-  description = "Cola SQS de entrada (null si la Lambda es programada)."
+  description = "Cola SQS de entrada. Obligatoria salvo que la Lambda sea programada (schedule_expression)."
   type        = string
   default     = null
 }
@@ -124,7 +124,8 @@ resource "aws_lambda_function" "this" {
 
 # ------------------------------------------------------------------------- origen: cola SQS
 resource "aws_lambda_event_source_mapping" "queue" {
-  count                   = var.queue_arn != null ? 1 : 0
+  # El ARN de la cola no se conoce al planificar: el count sale de schedule_expression (literal).
+  count                   = local.scheduled ? 0 : 1
   function_name           = aws_lambda_function.this.arn
   event_source_arn        = var.queue_arn
   batch_size              = var.batch_size

@@ -20,8 +20,10 @@ terraform -chdir="$TF" destroy -input=false "${APPROVE[@]}"
 
 echo
 echo "Recursos de pago que deberían haber desaparecido:"
-check() {  # check <descripción> <número encontrado>
-  if [[ "$2" == "0" ]]; then printf '  \033[32m✓\033[0m %s: 0\n' "$1"; else printf '  \033[31m✗\033[0m %s: %s\n' "$1" "$2"; fi
+check() {  # check <descripción> <número encontrado | sin-permiso>
+  if [[ "$2" == "0" ]]; then printf '  \033[32m✓\033[0m %s: 0\n' "$1"
+  elif [[ "$2" == "sin-permiso" ]]; then printf '  \033[32m✓\033[0m %s: sin permiso en esta cuenta (no se pudo crear)\n' "$1"
+  else printf '  \033[31m✗\033[0m %s: %s\n' "$1" "$2"; fi
 }
 check "Balanceadores (ALB)" "$(aws elbv2 describe-load-balancers --query 'length(LoadBalancers[?starts_with(LoadBalancerName, `urbanmove`)])' --output text)"
 check "Auto Scaling Groups" "$(aws autoscaling describe-auto-scaling-groups --auto-scaling-group-names urbanmove --query 'length(AutoScalingGroups)' --output text)"
@@ -33,5 +35,6 @@ check "Funciones Lambda" "$(aws lambda list-functions --query 'length(Functions[
 check "Buckets urbanmove-datalake-*" "$(aws s3api list-buckets --query 'length(Buckets[?starts_with(Name, `urbanmove-datalake-`)])' --output text)"
 check "Colas SQS de la cuenta" "$(aws sqs list-queues --query 'length(QueueUrls || `[]`)' --output text)"
 check "Reglas programadas (*-schedule)" "$(aws events list-rules --query 'length(Rules[?ends_with(Name, `-schedule`)])' --output text)"
-check "Base de datos Glue urbanmove" "$(aws glue get-databases --query 'length(DatabaseList[?Name==`urbanmove`])' --output text)"
-check "Workgroup Athena urbanmove" "$(aws athena list-work-groups --query 'length(WorkGroups[?Name==`urbanmove`])' --output text)"
+# El Learner Lab no permite Glue ni Athena (enable_athena = false): ni crear ni listar.
+check "Base de datos Glue urbanmove" "$(aws glue get-databases --query 'length(DatabaseList[?Name==`urbanmove`])' --output text 2>/dev/null || echo sin-permiso)"
+check "Workgroup Athena urbanmove" "$(aws athena list-work-groups --query 'length(WorkGroups[?Name==`urbanmove`])' --output text 2>/dev/null || echo sin-permiso)"

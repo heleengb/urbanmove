@@ -1,18 +1,38 @@
 # Data Lake (S3) consultable con Athena: raw/ trusted/ quarantine/ (datalake-ingest) y
 # curated/ (data marts de datamart-builder). Catálogo en Glue con *partition projection*: Athena
 # calcula las particiones a partir de la ruta, sin crawlers ni MSCK REPAIR.
+#
+# AWS Academy (Learner Lab):
+#   - Deniega s3:GetBucketObjectLockConfiguration, que aws_s3_bucket lee siempre tras crear el
+#     bucket, así que el bucket se crea con la CLI (terraform_data). El resto de su configuración
+#     (bloqueo de acceso público, cifrado, ciclo de vida) sí la gestiona Terraform.
+#   - No permite ninguna acción de Glue (glue:CreateDatabase...): el catálogo y el workgroup de
+#     Athena solo se crean con enable_athena = true (cuenta de AWS normal).
 
 resource "random_id" "datalake" {
   byte_length = 4
 }
 
-resource "aws_s3_bucket" "datalake" {
-  bucket        = "urbanmove-datalake-${random_id.datalake.hex}"
-  force_destroy = true # destroy.sh debe poder borrarlo aunque tenga datos
+resource "terraform_data" "datalake_bucket" {
+  input = "urbanmove-datalake-${random_id.datalake.hex}"
+
+  provisioner "local-exec" {
+    command = "aws s3api head-bucket --bucket ${self.input} 2>/dev/null || aws s3api create-bucket --bucket ${self.input} --region ${var.aws_region}${var.aws_region == "us-east-1" ? "" : " --create-bucket-configuration LocationConstraint=${var.aws_region}"} >/dev/null"
+  }
+
+  # Se borra aunque tenga datos (equivale a force_destroy).
+  provisioner "local-exec" {
+    when    = destroy
+    command = "aws s3 rb s3://${self.input} --force"
+  }
+}
+
+locals {
+  datalake_bucket = terraform_data.datalake_bucket.output
 }
 
 resource "aws_s3_bucket_public_access_block" "datalake" {
-  bucket                  = aws_s3_bucket.datalake.id
+  bucket                  = local.datalake_bucket
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -20,7 +40,7 @@ resource "aws_s3_bucket_public_access_block" "datalake" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "datalake" {
-  bucket = aws_s3_bucket.datalake.id
+  bucket = local.datalake_bucket
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256" # SSE-S3
@@ -29,7 +49,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "datalake" {
 }
 
 resource "aws_s3_bucket_lifecycle_configuration" "datalake" {
-  bucket = aws_s3_bucket.datalake.id
+  bucket = local.datalake_bucket
 
   # raw/ solo se relee para reprocesar: a Glacier Instant Retrieval a los 30 días (más barato y
   # se sigue leyendo en milisegundos). El proyecto dura menos, pero queda documentada la política.
@@ -60,7 +80,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "datalake" {
 
 # ------------------------------------------------------------------------- Glue Data Catalog
 locals {
-  datalake_uri = "s3://${aws_s3_bucket.datalake.bucket}"
+  datalake_uri = "s3://${local.datalake_bucket}"
 
   # Tipos de evento del catálogo (docs/events/catalogo.md): valores de la partición event_type.
   event_types = [
@@ -100,14 +120,16 @@ locals {
 }
 
 resource "aws_glue_catalog_database" "urbanmove" {
+  count       = var.enable_athena ? 1 : 0
   name        = "urbanmove"
   description = "Data Lake de UrbanMove: eventos (trusted) y data marts (curated)"
 }
 
 # Eventos validados: trusted/event_type=<tipo>/year=YYYY/month=MM/day=DD/<event_id>.json
 resource "aws_glue_catalog_table" "events" {
+  count         = var.enable_athena ? 1 : 0
   name          = "events"
-  database_name = aws_glue_catalog_database.urbanmove.name
+  database_name = aws_glue_catalog_database.urbanmove[0].name
   table_type    = "EXTERNAL_TABLE"
   description   = "Eventos de dominio validados (trusted). data es el JSON del payload: usar json_extract_scalar."
 
@@ -177,9 +199,9 @@ resource "aws_glue_catalog_table" "events" {
 # Data marts: curated/domain=<mart>/date=YYYY-MM-DD/hour=HH/part.json (JSON Lines).
 # Particiones: dt (YYYY-MM-DD) y hour (HH).
 resource "aws_glue_catalog_table" "mart" {
-  for_each      = local.mart_columns
+  for_each      = var.enable_athena ? local.mart_columns : {}
   name          = each.key
-  database_name = aws_glue_catalog_database.urbanmove.name
+  database_name = aws_glue_catalog_database.urbanmove[0].name
   table_type    = "EXTERNAL_TABLE"
   description   = "Data mart ${each.key} (curated), recalculado cada 5 min por datamart-builder"
 
@@ -231,6 +253,7 @@ resource "aws_glue_catalog_table" "mart" {
 
 # ------------------------------------------------------------------------- Athena
 resource "aws_athena_workgroup" "urbanmove" {
+  count         = var.enable_athena ? 1 : 0
   name          = "urbanmove"
   force_destroy = true
 

@@ -66,7 +66,7 @@ output "subnet_ids" {
 }
 
 output "datalake_bucket" {
-  value = aws_s3_bucket.datalake.bucket
+  value = local.datalake_bucket
 }
 
 output "lambdas" {
@@ -80,9 +80,9 @@ output "lambdas" {
 }
 
 output "glue_database" {
-  value = aws_glue_catalog_database.urbanmove.name
+  value = one(aws_glue_catalog_database.urbanmove[*].name)
 }
 
 output "athena_workgroup" {
-  value = aws_athena_workgroup.urbanmove.name
+  value = one(aws_athena_workgroup.urbanmove[*].name)
 }

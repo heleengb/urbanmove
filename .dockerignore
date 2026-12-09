@@ -1,0 +1,16 @@
+# Contexto de build mínimo: las imágenes solo copian libs/, services/ y apps/.
+.git
+.venv
+**/.venv
+**/__pycache__
+**/*.pyc
+.ruff_cache
+.pytest_cache
+build
+infra
+docs
+lambdas
+scripts
+*.pdf
+.env
+**/.env

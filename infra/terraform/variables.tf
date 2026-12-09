@@ -72,3 +72,9 @@ variable "datamart_builder_fail_mode" {
   type        = bool
   default     = false
 }
+
+variable "enable_athena" {
+  description = "Crear el catálogo de Glue y el workgroup de Athena. AWS Academy (Learner Lab) no permite Glue: false."
+  type        = bool
+  default     = false
+}

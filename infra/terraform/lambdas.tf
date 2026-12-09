@@ -23,7 +23,7 @@ locals {
     }
     "datalake-ingest" = {
       queue = "datalake-ingest"
-      env   = { DATALAKE_BUCKET = aws_s3_bucket.datalake.bucket }
+      env   = { DATALAKE_BUCKET = local.datalake_bucket }
     }
     "maintenance-detector" = {
       queue = "maintenance-detector"
@@ -39,7 +39,7 @@ locals {
       timeout  = 120
       memory   = 512
       env = merge(local.relocation_rule, {
-        DATALAKE_BUCKET = aws_s3_bucket.datalake.bucket
+        DATALAKE_BUCKET = local.datalake_bucket
         DATAMARTS_TABLE = module.table["urbanmove-datamarts"].name
         ZONES_URL       = local.alb_url
         JWT_SECRET      = aws_ssm_parameter.jwt_secret.value

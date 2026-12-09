@@ -31,6 +31,7 @@ from typing import Any
 
 import boto3
 from boto3.dynamodb.conditions import Key
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from datamart_builder.marts import (
@@ -57,9 +58,13 @@ class InducedFailure(RuntimeError):
     """Fallo provocado con FAIL_MODE=true para probar reintentos y DLQ."""
 
 
+# Hilos que leen trusted/ en paralelo; el cliente S3 necesita al menos tantas conexiones.
+READ_WORKERS = 16
+
+
 @lru_cache
 def s3_client():
-    return boto3.client("s3")
+    return boto3.client("s3", config=Config(max_pool_connections=READ_WORKERS))
 
 
 @lru_cache
@@ -119,7 +124,7 @@ def _read(key: str) -> dict[str, Any] | None:
 
 def load_events(start: datetime, end: datetime) -> list[dict[str, Any]]:
     prefixes = [p for t in SOURCE_EVENTS for p in day_prefixes(t, start, end)]
-    with ThreadPoolExecutor(max_workers=16) as pool:
+    with ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
         keys = [k for keys in pool.map(_list_keys, prefixes) for k in keys]
         events = [e for e in pool.map(_read, keys) if e]
     return [e for e in events if start <= parse_ts(e["timestamp"]) <= end]
@@ -221,7 +226,7 @@ def write_curated(marts: dict[str, list[dict[str, Any]]]) -> int:
             Bucket=bucket_name(), Key=key, Body=body.encode(), ContentType="application/x-ndjson"
         )
 
-    with ThreadPoolExecutor(max_workers=16) as pool:
+    with ThreadPoolExecutor(max_workers=READ_WORKERS) as pool:
         list(pool.map(put, objects.items()))
     return len(objects)
 

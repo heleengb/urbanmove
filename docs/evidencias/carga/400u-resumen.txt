@@ -1,0 +1,163 @@
+[2026-12-10 19:44:31,989] zenbook/INFO/locust.main: Starting Locust 2.48.0
+[2026-12-10 19:44:31,989] zenbook/INFO/locust.main: Run time limit set to 480 seconds
+[2026-12-10 19:44:31,991] zenbook/INFO/locust.runners: Ramping to 400 users at a rate of 20.00 per second
+[2026-12-10 19:44:51,020] zenbook/INFO/locust.runners: All users spawned: {"Rider": 400} (400 total users)
+[2026-12-10 19:45:14,586] zenbook/ERROR/locust.user.users: Expecting value: line 1 column 1 (char 0)
+Traceback (most recent call last):
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/requests/models.py", line 1116, in json
+    return complexjson.loads(self.text, **kwargs)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/users.py", line 173, in run
+    self.on_start()
+    ~~~~~~~~~~~~~^^
+  File "/home/tomas/Documentos/CN/Practica final urbanmove/urbanmove/tests/load/locustfile.py", line 55, in on_start
+    ).json()
+      ~~~~^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/requests/models.py", line 1120, in json
+    raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)
+requests.exceptions.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+Traceback (most recent call last):
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/requests/models.py", line 1116, in json
+    return complexjson.loads(self.text, **kwargs)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "src/gevent/greenlet.py", line 912, in gevent._gevent_cgreenlet.Greenlet.run
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/users.py", line 213, in run_user
+    user.run()
+    ~~~~~~~~^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/users.py", line 173, in run
+    self.on_start()
+    ~~~~~~~~~~~~~^^
+  File "/home/tomas/Documentos/CN/Practica final urbanmove/urbanmove/tests/load/locustfile.py", line 55, in on_start
+    ).json()
+      ~~~~^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/requests/models.py", line 1120, in json
+    raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)
+requests.exceptions.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+2026-12-10T19:45:14Z <Greenlet at 0x7fab553251c0: run_user(<locustfile.Rider object at 0x7fab2b7b2c30>)> failed with JSONDecodeError
+
+[2026-12-10 19:46:52,451] zenbook/ERROR/locust.user.task: Expecting value: line 1 column 1 (char 0)
+Traceback (most recent call last):
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/requests/models.py", line 1116, in json
+    return complexjson.loads(self.text, **kwargs)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/task.py", line 363, in run
+    self.execute_next_task()
+    ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/task.py", line 396, in execute_next_task
+    self.execute_task(self._task_queue.popleft())
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/task.py", line 513, in execute_task
+    task(self.user)
+    ~~~~^^^^^^^^^^^
+  File "/home/tomas/Documentos/CN/Practica final urbanmove/urbanmove/tests/load/locustfile.py", line 80, in reserve_and_ride
+    ).json()
+      ~~~~^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/requests/models.py", line 1120, in json
+    raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)
+requests.exceptions.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+[2026-12-10 19:47:01,807] zenbook/ERROR/locust.user.task: Expecting value: line 1 column 1 (char 0)
+Traceback (most recent call last):
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/requests/models.py", line 1116, in json
+    return complexjson.loads(self.text, **kwargs)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 345, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.local/share/uv/python/cpython-3.13.18-linux-x86_64-gnu/lib/python3.13/json/decoder.py", line 363, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/task.py", line 363, in run
+    self.execute_next_task()
+    ~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/task.py", line 396, in execute_next_task
+    self.execute_task(self._task_queue.popleft())
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/locust/user/task.py", line 513, in execute_task
+    task(self.user)
+    ~~~~^^^^^^^^^^^
+  File "/home/tomas/Documentos/CN/Practica final urbanmove/urbanmove/tests/load/locustfile.py", line 80, in reserve_and_ride
+    ).json()
+      ~~~~^^
+  File "/home/tomas/.cache/uv/archive-v0/glO8Gco3QV6UjILr/lib/python3.13/site-packages/requests/models.py", line 1120, in json
+    raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)
+requests.exceptions.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+[2026-12-10 19:52:31,751] zenbook/INFO/locust.main: --run-time limit reached, shutting down
+[2026-12-10 19:52:31,822] zenbook/INFO/locust.main: Shutting down (exit code 1)
+Type     Name                                                                          # reqs      # fails |    Avg     Min     Max    Med |   req/s  failures/s
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+POST     /auth/login                                                                      400     1(0.25%) |  24507     156   39244  26000 |    0.83        0.00
+POST     /auth/register                                                                   400     0(0.00%) |  22297    1766   42446  25000 |    0.83        0.00
+GET      /availability?zone_id                                                          76138    10(0.01%) |    265     125    4137    150 |  158.68        0.02
+GET      /history/users/{id}                                                             9545     0(0.00%) |    152     128     758    140 |   19.89        0.00
+GET      /zones                                                                         28429     0(0.00%) |    169     129    2638    150 |   59.25        0.00
+--------|----------------------------------------------------------------------------|-------|-------------|-------|-------|-------|-------|--------|-----------
+         Aggregated                                                                    114912    11(0.01%) |    393     125   42446    150 |  239.49        0.02
+
+Response time percentiles (approximated)
+Type     Name                                                                                  50%    66%    75%    80%    90%    95%    98%    99%  99.9% 99.99%   100% # reqs
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+POST     /auth/login                                                                         26000  28000  29000  29000  32000  33000  38000  39000  39000  39000  39000    400
+POST     /auth/register                                                                      25000  28000  31000  31000  36000  39000  42000  42000  42000  42000  42000    400
+GET      /availability?zone_id                                                                 150    160    180    220    500    900   1400   2200   3700   4100   4100  76138
+GET      /history/users/{id}                                                                   140    150    150    150    170    200    280    360    650    758    758   9545
+GET      /zones                                                                                150    150    150    160    180    220    370    820   2200   2600   2600  28429
+--------|--------------------------------------------------------------------------------|--------|------|------|------|------|------|------|------|------|------|------|------
+         Aggregated                                                                            150    150    170    180    370    780   1500   2700  32000  41000  42000 114912
+
+Error report
+# occurrences      Error                                                                                               
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+1                  POST /auth/login: HTTPError('502 Server Error: Bad Gateway for url: /auth/login')                   
+10                 GET /availability?zone_id: HTTPError('502 Server Error: Bad Gateway for url: /availability?zone_id')
+------------------|---------------------------------------------------------------------------------------------------------------------------------------------
+
+EXIT=1

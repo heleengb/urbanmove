@@ -167,6 +167,8 @@ services:
     environment:
       <<: *aws-env
       DATAMARTS_TABLE: urbanmove-datamarts
+      # Minutos sin construir data marts para marcarlos como desfasados (escenario de fallo: 1).
+      DATAMARTS_STALE_MINUTES: ${DATAMARTS_STALE_MINUTES:-15}
       # Servicios cuya salud muestra /analytics/system-health (ANALYTICS_<SERVICIO>_URL).
       ANALYTICS_ZONES_URL: http://zones:8000
       ANALYTICS_IDENTITY_URL: http://identity:8000

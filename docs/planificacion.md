@@ -28,7 +28,7 @@ Desarrollo del **20 de noviembre al 7 de diciembre**; del 8 al 14 de diciembre, 
 | [08](fases/FASE-08-terraform-computo.md) | Tomás | 2 – 4 dic | Terraform: red, ECR, EC2 Auto Scaling + Compose, ALB, tablas y colas, despliegue | 01–03 | ✅ |
 | [09](fases/FASE-09-analitica.md) | Helen | 3 – 4 dic | Lambdas `datamart-builder` y `relocation-planner`, servicio `analytics` | 04, 07 | ✅ |
 | [10](fases/FASE-10-terraform-datos-eventos.md) | Helen | 5 dic | Terraform: Lambdas, S3 Data Lake, Glue/Athena, programaciones | 08, 09 | ✅ (Athena no disponible en el Learner Lab: sin permisos de Glue) |
-| [11](fases/FASE-11-dashboard-observabilidad.md) | Tomás | 5 – 7 dic | Dashboard, CloudWatch, escenarios de fallo, prueba de carga | 09, 10 | |
+| [11](fases/FASE-11-dashboard-observabilidad.md) | Tomás | 5 – 7 dic | Dashboard, CloudWatch, escenarios de fallo, prueba de carga | 09, 10 | ✅ |
 | [12](fases/FASE-12-app-mantenimiento-docs.md) | Helen | 6 – 7 dic | App web de mantenimiento, documentación arquitectónica final (C4, secuencias, AsyncAPI) | 07, 09 | |
 | — | Ambos | 8 – 14 dic | Informe PDF, evidencias, limpieza de recursos AWS, ensayo de la defensa | todas | |
 | — | — | **15 dic** | **Entrega** | | |
@@ -43,7 +43,7 @@ gantt
   04 Lambdas expiración/ingesta :done, t4, 2026-11-27, 2026-11-29
   06 App usuarios               :done, t6, 2026-11-30, 2026-12-01
   08 Terraform cómputo          :done, t8, 2026-12-02, 2026-12-04
-  11 Dashboard y observabilidad :t11, 2026-12-05, 2026-12-07
+  11 Dashboard y observabilidad :done, t11, 2026-12-05, 2026-12-07
   section Helen
   03 Inventario y disponibilidad :done, h3, 2026-11-27, 2026-11-29
   05 Telemetría y mantenimiento  :done, h5, 2026-11-30, 2026-12-01

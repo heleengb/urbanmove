@@ -1,4 +1,4 @@
-# Fase 11 — Dashboard operativo, observabilidad, fallos y carga
+# Fase 11 — Dashboard operativo, observabilidad, fallos y carga ✅
 
 | | |
 |---|---|
@@ -67,8 +67,25 @@ Scripts en `scripts/fallos/` y documentación con capturas en `docs/evidencias/f
 
 ## Criterios de aceptación
 
-- [ ] Dashboard muestra todos los indicadores de 3.3 con datos reales; antes/después de una
+- [x] Dashboard muestra todos los indicadores de 3.3 con datos reales; antes/después de una
       recolocación se aprecia el cambio (flujo 11.4).
-- [ ] Alarmas y dashboard de CloudWatch creados por Terraform.
-- [ ] Dos escenarios de fallo documentados con evidencias y explicación de qué pieza evita la propagación.
-- [ ] Informe de carga con capturas del autoescalado.
+- [x] Alarmas y dashboard de CloudWatch creados por Terraform.
+- [x] Dos escenarios de fallo documentados con evidencias y explicación de qué pieza evita la propagación.
+- [x] Informe de carga con capturas del autoescalado.
+
+## Resultado
+
+- **Dashboard** `apps/dashboard/` (local :8503, AWS `/dashboard`): las 6 secciones de 3.3 con filtros,
+  autorrefresco y la fuente de cada indicador. Capturas en local (`docs/evidencias/dashboard/`) y en
+  AWS tras la carga (`docs/evidencias/aws/fase-11-dashboard/`).
+- **CloudWatch** (`infra/terraform/observability.tf`): métricas de negocio y de eventos desde los
+  logs JSON, 34 alarmas y el panel `urbanmove`. Desplegado el 10 dic; capturas en
+  `docs/evidencias/aws/fase-11-consola/` (sin identificadores de cuenta).
+- **Fallos:** `scripts/fallos/` y [`docs/evidencias/fallos.md`](../evidencias/fallos.md) (history
+  caído; Lambda de data marts con reintentos, DLQ y *redrive*; concurrencia real 20/20).
+- **Carga:** [`docs/evidencias/carga/README.md`](../evidencias/carga/README.md): 179.434 peticiones
+  con 0,01 % de fallos, escalado de 2 a 3 instancias a las 19:50:59 y 3 cuellos de botella con su
+  mitigación.
+- Correcciones encontradas por el camino: filas de flota desactualizadas en `datamart-builder`, test
+  de concurrencia inestable por `moto`, monitorización detallada necesaria para el escalado y
+  memoria/tiempo del `datamart-builder`.

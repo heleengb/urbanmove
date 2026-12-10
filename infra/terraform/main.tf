@@ -163,6 +163,18 @@ locals {
         HISTORY_URL      = "http://history:8000"
       }
     }
+    # Dashboard operativo en /dashboard (Streamlit con prefijo de ruta).
+    app-dashboard = {
+      port     = 8503
+      paths    = ["/dashboard", "/dashboard/*"]
+      priority = 900
+      health   = "/dashboard/_stcore/health"
+      env = {
+        IDENTITY_URL                   = "http://identity:8000"
+        ANALYTICS_URL                  = "http://analytics:8000"
+        STREAMLIT_SERVER_BASE_URL_PATH = "dashboard"
+      }
+    }
   }
 
   # Todo lo que corre en cada instancia, con el formato que usa la plantilla de Compose.
@@ -177,7 +189,7 @@ locals {
     { for k, v in local.apps : k => {
       port           = v.port
       container_port = 8501
-      health         = "/_stcore/health"
+      health         = try(v.health, "/_stcore/health")
       paths          = v.paths
       env            = v.env
     } },

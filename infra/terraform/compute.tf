@@ -181,6 +181,12 @@ resource "aws_launch_template" "app" {
     security_groups             = [aws_security_group.instances.id]
   }
 
+  # CPU por minuto: el escalado por CPU (target tracking) evalúa periodos de 60 s; con la
+  # monitorización básica (cada 5 min) reacciona tarde o no llega a dispararse.
+  monitoring {
+    enabled = true
+  }
+
   # IMDSv2 obligatorio; hop limit 2 para que los contenedores obtengan las credenciales del rol.
   metadata_options {
     http_tokens                 = "required"

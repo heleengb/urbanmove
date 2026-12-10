@@ -36,8 +36,10 @@ locals {
     # ---------------------------------------------------------------- programadas
     "datamart-builder" = {
       schedule = var.datamarts_schedule
-      timeout  = 120
-      memory   = 512
+      # Con ~15.000 eventos en 24 h agotaba 120 s/512 MB (prueba de carga, docs/evidencias/carga).
+      # Más memoria da más CPU y red en Lambda: 13.242 eventos en 79 s con 1024 MB.
+      timeout = 600
+      memory  = 1024
       env = merge(local.relocation_rule, {
         DATALAKE_BUCKET = local.datalake_bucket
         DATAMARTS_TABLE = module.table["urbanmove-datamarts"].name

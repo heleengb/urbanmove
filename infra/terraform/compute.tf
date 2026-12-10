@@ -212,6 +212,7 @@ resource "aws_autoscaling_group" "app" {
 
   # Si un servicio de una instancia deja de responder al ALB, la instancia se sustituye.
   health_check_type         = "ELB"
+  enabled_metrics           = ["GroupInServiceInstances", "GroupDesiredCapacity", "GroupTotalInstances"]
   health_check_grace_period = 420 # instalar Docker y descargar 12 imágenes
 
   launch_template {

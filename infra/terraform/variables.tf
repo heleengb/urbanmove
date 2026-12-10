@@ -78,3 +78,9 @@ variable "enable_athena" {
   type        = bool
   default     = false
 }
+
+variable "alarm_email" {
+  description = "Email para recibir las alarmas por SNS (vacío = sin avisos; las alarmas se ven en la consola)."
+  type        = string
+  default     = ""
+}

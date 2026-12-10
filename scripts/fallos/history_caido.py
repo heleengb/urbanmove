@@ -48,7 +48,9 @@ def queue_depth(name: str) -> tuple[int, int]:
         QueueUrl=url,
         AttributeNames=["ApproximateNumberOfMessages", "ApproximateNumberOfMessagesNotVisible"],
     )["Attributes"]
-    return int(attrs["ApproximateNumberOfMessages"]), int(attrs["ApproximateNumberOfMessagesNotVisible"])
+    return int(attrs["ApproximateNumberOfMessages"]), int(
+        attrs["ApproximateNumberOfMessagesNotVisible"]
+    )
 
 
 def call(method: str, url: str, token: str | None = None, cid: str | None = None, **kw):
@@ -64,17 +66,34 @@ def user_flow(i: int) -> tuple[str, str, str]:
     """Registro + reserva + viaje completo. Devuelve (user_id, token, correlation id del registro)."""
     cid = f"fallo-history-{uuid.uuid4().hex[:6]}"
     email = f"{cid}@urbanmove.es"
-    user = call("POST", "http://localhost:8002/auth/register", cid=cid,
-                json={"email": email, "name": f"Caída {i}", "password": "secreto123"})
-    token = call("POST", "http://localhost:8002/auth/login",
-                 json={"email": email, "password": "secreto123"})["access_token"]
+    user = call(
+        "POST",
+        "http://localhost:8002/auth/register",
+        cid=cid,
+        json={"email": email, "name": f"Caída {i}", "password": "secreto123"},
+    )
+    token = call(
+        "POST", "http://localhost:8002/auth/login", json={"email": email, "password": "secreto123"}
+    )["access_token"]
     zone = ["triana", "vegueta", "mesa-y-lopez", "las-canteras"][i % 4]
-    vehicle = call("GET", "http://localhost:8008/availability", token, params={"zone_id": zone})[0]["vehicle_id"]
-    reservation = call("POST", "http://localhost:8004/reservations", token, json={"vehicle_id": vehicle})
-    ride = call("POST", "http://localhost:8005/rides", token,
-                json={"vehicle_id": vehicle, "reservation_id": reservation["reservation_id"]})
-    call("POST", f"http://localhost:8005/rides/{ride['ride_id']}/finish", token,
-         json={"destination_zone_id": zone})
+    vehicle = call("GET", "http://localhost:8008/availability", token, params={"zone_id": zone})[0][
+        "vehicle_id"
+    ]
+    reservation = call(
+        "POST", "http://localhost:8004/reservations", token, json={"vehicle_id": vehicle}
+    )
+    ride = call(
+        "POST",
+        "http://localhost:8005/rides",
+        token,
+        json={"vehicle_id": vehicle, "reservation_id": reservation["reservation_id"]},
+    )
+    call(
+        "POST",
+        f"http://localhost:8005/rides/{ride['ride_id']}/finish",
+        token,
+        json={"destination_zone_id": zone},
+    )
     return user["user_id"], token, cid
 
 
@@ -92,7 +111,10 @@ def main() -> int:
     visible, in_flight = queue_depth("history-events")
     log(f"3. Eventos esperando en history-events: {visible} (en proceso: {in_flight})")
     profile_ok = all(
-        http.get(f"http://localhost:8003/profiles/{uid}", headers={"Authorization": f"Bearer {tok}"}).status_code == 200
+        http.get(
+            f"http://localhost:8003/profiles/{uid}", headers={"Authorization": f"Bearer {tok}"}
+        ).status_code
+        == 200
         for uid, tok, _ in flows
     )
     log(f"   ✓ profiles sigue consumiendo su propia cola: perfiles creados = {profile_ok}")
@@ -114,7 +136,9 @@ def main() -> int:
         time.sleep(1)
     while time.time() - start < 180 and sum(queue_depth("history-events")) > 0:
         time.sleep(2)
-    log(f"   cola history-events vaciada en {time.time() - start:.0f} s: {queue_depth('history-events')}")
+    log(
+        f"   cola history-events vaciada en {time.time() - start:.0f} s: {queue_depth('history-events')}"
+    )
 
     missing = 0
     for uid, token, cid in flows:
@@ -123,9 +147,13 @@ def main() -> int:
         has_registration = any(e["correlation_id"] == cid for e in events)
         if not {"UserRegistered", "VehicleReserved", "RideStarted", "RideFinished"} <= set(kinds):
             missing += 1
-        log(f"   {uid[:8]}: {len(events)} eventos {kinds} · registro con correlation {cid}: {has_registration}")
+        log(
+            f"   {uid[:8]}: {len(events)} eventos {kinds} · registro con correlation {cid}: {has_registration}"
+        )
     dlq = queue_depth("history-events-dlq")
-    log(f"5. Resultado: usuarios con historial incompleto = {missing} · mensajes en la DLQ = {dlq[0]}")
+    log(
+        f"5. Resultado: usuarios con historial incompleto = {missing} · mensajes en la DLQ = {dlq[0]}"
+    )
     ok = missing == 0 and dlq[0] == 0
     log("✓ Ningún evento perdido" if ok else "✗ Hay eventos perdidos")
     return 0 if ok else 1

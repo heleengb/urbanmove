@@ -158,8 +158,22 @@ def test_hold_unknown_vehicle_is_404(ctx):
     assert ctx.repo.get("fantasma") is None
 
 
-def test_concurrent_holds_only_one_wins(ctx):
-    """Dos `hold` simultáneos sobre el mismo vehículo: exactamente un 200 (ADR-0001)."""
+def test_concurrent_holds_only_one_wins(ctx, monkeypatch):
+    """Dos `hold` simultáneos sobre el mismo vehículo: exactamente un 200 (ADR-0001).
+
+    DynamoDB evalúa la condición y escribe de forma atómica, pero moto no protege esa operación
+    entre hilos y a veces dejaba pasar a los dos. Se serializa `update_item` para reproducir la
+    garantía de DynamoDB; la prueba contra un DynamoDB real (LocalStack, 20 rondas por HTTP) está
+    en docs/evidencias/fallos.md.
+    """
+    lock = threading.Lock()
+    original = ctx.repo.table.update_item
+
+    def atomic_update_item(**kwargs):
+        with lock:
+            return original(**kwargs)
+
+    monkeypatch.setattr(ctx.repo.table, "update_item", atomic_update_item)
     rounds = 10
     for i in range(rounds):
         ctx.buy(f"bike-{i}")

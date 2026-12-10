@@ -96,3 +96,10 @@ hora UTC  deseadas  en servicio  CPU media
 
 Las operaciones críticas (`/reservations` y `/rides`, con llamada síncrona a `availability` y
 escritura condicional) tuvieron una mediana de ~300 ms y un p95 de ~1,5 s con 150 usuarios, sin errores.
+
+## Limpieza
+
+`./scripts/destroy.sh --yes` al terminar la sesión (~45 min encendido; coste estimado < 0,30 $).
+Comprobación posterior: 0 ALB, Auto Scaling Groups, instancias, NAT, tablas, repositorios ECR,
+Lambdas, buckets, colas SQS y reglas programadas; también 0 alarmas y paneles de CloudWatch, y el
+estado de Terraform vacío.

@@ -326,7 +326,14 @@ def fleet_mart(inputs: Inputs, _: Lookups) -> list[dict[str, Any]]:
     snapshot = inputs.now.isoformat()
     rows = []
     totals: Counter = Counter()
-    for (zone, vtype), c in sorted(fleet_counts(inputs.fleet_state).items()):
+    counts = fleet_counts(inputs.fleet_state)
+    # Se escriben todas las combinaciones zona x tipo conocidas, también las vacías: las filas se
+    # sobrescriben por `bucket`, y una zona que se queda sin vehículos de un tipo debe pasar a 0 en
+    # lugar de conservar la fila de la construcción anterior.
+    for zone in inputs.capacities:
+        for vtype in VEHICLE_TYPES:
+            counts.setdefault((zone, vtype), Counter())
+    for (zone, vtype), c in sorted(counts.items()):
         statuses = {s.lower(): c[s] for s in FLEET_STATUSES}
         totals.update(c)
         rows.append(

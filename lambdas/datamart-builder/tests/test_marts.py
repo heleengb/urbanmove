@@ -187,6 +187,20 @@ def test_fleet_mart_counts_by_status_zone_and_type():
     assert rows[SUMMARY]["total"] == 4
 
 
+def test_fleet_mart_writes_zero_rows_for_known_zones_that_become_empty():
+    # Todas las bicis de vegueta se han ido a triana: la fila vegueta#BIKE debe quedar a 0 para
+    # sobrescribir la de la construcción anterior (antes se quedaba con el valor viejo).
+    state = fleet(triana=(3, 0))
+    rows = rows_by_bucket(
+        build([], fleet_state=state, capacities={"triana": 20, "vegueta": 15})["fleet"]
+    )
+    assert rows["vegueta#BIKE"]["available"] == 0 and rows["vegueta#BIKE"]["total"] == 0
+    assert rows["vegueta#SCOOTER"]["total"] == 0
+    assert rows["triana#BIKE"]["available"] == 3
+    zone_rows = [r for b, r in rows.items() if b != SUMMARY]
+    assert sum(r["total"] for r in zone_rows) == rows[SUMMARY]["total"] == 3
+
+
 def test_latest_vehicle_state_keeps_most_recent_event():
     old = ev(
         "VehicleStatusChanged",

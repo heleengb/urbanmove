@@ -220,6 +220,42 @@ AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test AWS_DEFAULT_REGION=us-east-1 \
   aws --endpoint-url http://localhost:4566 s3 ls --recursive s3://urbanmove-datalake-local/trusted/
 ```
 
+## Dashboard operativo
+
+App Streamlit en **http://localhost:8503** (en AWS, `<URL del ALB>/dashboard`), solo para
+administradores. Lee únicamente de `analytics` y muestra: salud del sistema (servicios, DLQs,
+antigüedad de los data marts), flota por estado y zona, reservas y viajes por hora/zona/tipo, zonas
+con déficit o exceso, órdenes de mantenimiento y recolocación, y usuarios. Filtros de zona, tipo y
+ventana temporal, autorrefresco opcional, y cada sección indica qué servicios y eventos la alimentan.
+
+```bash
+URBANMOVE_E2E=1 uv run pytest apps/dashboard    # con el entorno y datos de simulate_demand.py
+```
+
+Capturas en `docs/evidencias/dashboard/`.
+
+## Escenarios de fallo y prueba de carga
+
+```bash
+uv run python scripts/fallos/history_caido.py      # history caído: los eventos esperan en su cola
+uv run python scripts/fallos/datamarts_caido.py    # Lambda de data marts falla: reintentos, DLQ, redrive
+URL=$(terraform -chdir=infra/terraform output -raw alb_url)
+uv run --with locust locust -f tests/load/locustfile.py --host "$URL" --headless -u 60 -r 5 -t 8m
+```
+
+Si LocalStack usa otro puerto, exportar `LOCALSTACK_URL` (p. ej. `http://localhost:4567`).
+Resultados y explicación de qué evita la propagación de cada fallo en
+[`docs/evidencias/fallos.md`](docs/evidencias/fallos.md).
+
+## Observabilidad en AWS
+
+`infra/terraform/observability.tf` crea en CloudWatch: métricas de negocio a partir de los logs JSON
+(reservas creadas/rechazadas, viajes finalizados, órdenes), eventos procesados/fallidos y logs
+`ERROR` por servicio; 34 alarmas (mensajes en cualquier DLQ, servicios no sanos en el ALB, errores
+de Lambda, 5xx, eventos fallidos, sin instancias); y el panel **`urbanmove`** con todo lo anterior,
+CPU del Auto Scaling Group y los últimos errores con su `correlation_id`. Para recibir las alarmas
+por correo: `-var alarm_email=tu@correo`.
+
 ## Despliegue en AWS (Academy)
 
 Infraestructura en `infra/terraform/` ([ADR-0004](docs/adr/0004-despliegue-ec2-autoscaling-compose.md)):

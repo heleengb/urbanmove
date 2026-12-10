@@ -7,6 +7,11 @@
 | **Rama** | `fase-11-dashboard-observabilidad` |
 | **Depende de** | Fases 09 (analytics) y 10 (todo desplegado en AWS) |
 
+
+> **Adaptación a EC2 (ADR-0004):** en el Learner Lab no hay ECS. "Parar un servicio" se hace en
+> local con `docker compose stop` y el escalado de la prueba de carga es el del **Auto Scaling
+> Group** (instancias), no el de tareas ECS.
+
 ## Objetivo
 
 Construir el **dashboard operativo** (tercera interfaz obligatoria), la **observabilidad** en

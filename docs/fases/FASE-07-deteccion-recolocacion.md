@@ -57,10 +57,12 @@ servicio `relocation`, que gestiona las órdenes de redistribución de vehículo
 
 ## Criterios de aceptación
 
-- [ ] Tests de la Lambda: cada regla, umbrales en el límite, eventos que no disparan nada.
-- [ ] Tests de relocation: ciclo completo, una orden por zona, vehículo que deja de estar disponible.
-- [ ] En local: `simulate_telemetry.py` baja la batería → aparece automáticamente una orden en
+- [x] Tests de la Lambda: cada regla, umbrales en el límite, eventos que no disparan nada.
+- [x] Tests de relocation: ciclo completo, una orden por zona, vehículo que deja de estar disponible.
+- [x] En local: `simulate_telemetry.py` baja la batería → aparece automáticamente una orden en
       `GET :8010/maintenance-orders` y el vehículo pasa a `LOW_BATTERY`.
-- [ ] En local: publicar a mano un `DemandHotspotDetected` (ejemplo en el README) → orden de
+- [x] En local: publicar a mano un `DemandHotspotDetected` (ejemplo en el README) → orden de
       recolocación → start → complete → los vehículos aparecen disponibles en la zona destino.
-- [ ] `uv run pytest` completo en verde, lint limpio, CI en verde.
+- [x] `uv run pytest` completo en verde, lint limpio, CI en verde.
+
+> Verificado de extremo a extremo en local el 6 dic (revisión de Tomás) y de nuevo el 10 dic.

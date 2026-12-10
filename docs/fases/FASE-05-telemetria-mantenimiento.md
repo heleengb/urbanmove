@@ -72,11 +72,13 @@ Seguir "Integración local" de `docs/fases/README.md`.
 
 ## Criterios de aceptación
 
-- [ ] Tests de telemetry: cada evento, idempotencia de `RideFinished` duplicado (batería solo baja una vez).
-- [ ] Tests de maintenance: ciclo completo, una orden por vehículo, 409 si availability rechaza,
+- [x] Tests de telemetry: cada evento, idempotencia de `RideFinished` duplicado (batería solo baja una vez).
+- [x] Tests de maintenance: ciclo completo, una orden por vehículo, 409 si availability rechaza,
       eventos publicados en cada paso.
-- [ ] En local: viaje largo o `simulate_telemetry.py` → `GET /telemetry/alerts` muestra el vehículo;
+- [x] En local: viaje largo o `simulate_telemetry.py` → `GET /telemetry/alerts` muestra el vehículo;
       crear orden manual → withdraw → tarea CHARGE → completar → return-to-service → el vehículo
       vuelve a `AVAILABLE` y `GET /telemetry/{id}` muestra batería 100 %.
-- [ ] `GET :8006/history/vehicles/{id}` (como MAINTENANCE) muestra todo el ciclo.
-- [ ] `uv run pytest` completo en verde, lint limpio, CI en verde.
+- [x] `GET :8006/history/vehicles/{id}` (como MAINTENANCE) muestra todo el ciclo.
+- [x] `uv run pytest` completo en verde, lint limpio, CI en verde.
+
+> Verificado de extremo a extremo en local el 6 dic (revisión de Tomás) y de nuevo el 10 dic.

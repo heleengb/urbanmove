@@ -1,0 +1,1753 @@
+# AsyncAPI 3.0 de los eventos de UrbanMove.
+# Formaliza docs/events/catalogo.md (tabla legible); mantener ambos sincronizados.
+# Validar: npx @asyncapi/cli validate docs/events/asyncapi.yaml
+asyncapi: 3.0.0
+info:
+  title: UrbanMove — eventos de dominio
+  version: 1.0.0
+  description: 'Contrato de los eventos de UrbanMove. Fuente de verdad legible: docs/events/catalogo.md;
+    este fichero lo formaliza. Los productores publican en el bus EventBridge `urbanmove-bus`; cada consumidor
+    recibe solo sus eventos en una cola SQS propia con DLQ. `datalake-ingest` recibe todos.'
+defaultContentType: application/json
+servers:
+  aws:
+    host: events.us-east-1.amazonaws.com
+    protocol: https
+    description: EventBridge + SQS en us-east-1
+  local:
+    host: localhost:4566
+    protocol: http
+    description: LocalStack
+channels:
+  urbanmove-bus:
+    address: urbanmove-bus
+    title: Bus de eventos de dominio
+    description: 'EventBridge `urbanmove-bus`: los productores publican aquí con PutEvents (Source = urbanmove.<productor>,
+      DetailType = <event_type>, Detail = envelope).'
+    messages:
+      UserRegistered:
+        $ref: '#/components/messages/UserRegistered'
+      VehiclePurchased:
+        $ref: '#/components/messages/VehiclePurchased'
+      VehicleRetired:
+        $ref: '#/components/messages/VehicleRetired'
+      VehicleStatusChanged:
+        $ref: '#/components/messages/VehicleStatusChanged'
+      VehicleReserved:
+        $ref: '#/components/messages/VehicleReserved'
+      ReservationConfirmed:
+        $ref: '#/components/messages/ReservationConfirmed'
+      ReservationRejected:
+        $ref: '#/components/messages/ReservationRejected'
+      ReservationCancelled:
+        $ref: '#/components/messages/ReservationCancelled'
+      ReservationExpired:
+        $ref: '#/components/messages/ReservationExpired'
+      RideStarted:
+        $ref: '#/components/messages/RideStarted'
+      RideFinished:
+        $ref: '#/components/messages/RideFinished'
+      TelemetryReported:
+        $ref: '#/components/messages/TelemetryReported'
+      IncidentReported:
+        $ref: '#/components/messages/IncidentReported'
+      VehicleBatteryLow:
+        $ref: '#/components/messages/VehicleBatteryLow'
+      VehicleMaintenanceRequired:
+        $ref: '#/components/messages/VehicleMaintenanceRequired'
+      MaintenanceOrderCreated:
+        $ref: '#/components/messages/MaintenanceOrderCreated'
+      VehicleWithdrawnForMaintenance:
+        $ref: '#/components/messages/VehicleWithdrawnForMaintenance'
+      MaintenanceTaskStarted:
+        $ref: '#/components/messages/MaintenanceTaskStarted'
+      MaintenanceTaskCompleted:
+        $ref: '#/components/messages/MaintenanceTaskCompleted'
+      VehicleReturnedToService:
+        $ref: '#/components/messages/VehicleReturnedToService'
+      DemandHotspotDetected:
+        $ref: '#/components/messages/DemandHotspotDetected'
+      RelocationOrderCreated:
+        $ref: '#/components/messages/RelocationOrderCreated'
+      RelocationOrderStatusChanged:
+        $ref: '#/components/messages/RelocationOrderStatusChanged'
+      RelocationOrderCompleted:
+        $ref: '#/components/messages/RelocationOrderCompleted'
+  profiles-events:
+    address: profiles-events
+    title: Cola profiles-events
+    description: Cola SQS de **profiles** con DLQ `profiles-events-dlq` (maxReceiveCount 5). Una regla
+      de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      UserRegistered:
+        $ref: '#/components/messages/UserRegistered'
+  availability-events:
+    address: availability-events
+    title: Cola availability-events
+    description: Cola SQS de **availability** con DLQ `availability-events-dlq` (maxReceiveCount 5). Una
+      regla de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      VehiclePurchased:
+        $ref: '#/components/messages/VehiclePurchased'
+      VehicleRetired:
+        $ref: '#/components/messages/VehicleRetired'
+      ReservationCancelled:
+        $ref: '#/components/messages/ReservationCancelled'
+      ReservationExpired:
+        $ref: '#/components/messages/ReservationExpired'
+      RideFinished:
+        $ref: '#/components/messages/RideFinished'
+      VehicleBatteryLow:
+        $ref: '#/components/messages/VehicleBatteryLow'
+      VehicleMaintenanceRequired:
+        $ref: '#/components/messages/VehicleMaintenanceRequired'
+  telemetry-events:
+    address: telemetry-events
+    title: Cola telemetry-events
+    description: Cola SQS de **telemetry** con DLQ `telemetry-events-dlq` (maxReceiveCount 5). Una regla
+      de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      VehiclePurchased:
+        $ref: '#/components/messages/VehiclePurchased'
+      RideFinished:
+        $ref: '#/components/messages/RideFinished'
+      MaintenanceTaskCompleted:
+        $ref: '#/components/messages/MaintenanceTaskCompleted'
+      VehicleReturnedToService:
+        $ref: '#/components/messages/VehicleReturnedToService'
+  reservations-events:
+    address: reservations-events
+    title: Cola reservations-events
+    description: Cola SQS de **reservations** con DLQ `reservations-events-dlq` (maxReceiveCount 5). Una
+      regla de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      RideStarted:
+        $ref: '#/components/messages/RideStarted'
+  maintenance-events:
+    address: maintenance-events
+    title: Cola maintenance-events
+    description: Cola SQS de **maintenance** con DLQ `maintenance-events-dlq` (maxReceiveCount 5). Una
+      regla de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      VehicleBatteryLow:
+        $ref: '#/components/messages/VehicleBatteryLow'
+      VehicleMaintenanceRequired:
+        $ref: '#/components/messages/VehicleMaintenanceRequired'
+  relocation-events:
+    address: relocation-events
+    title: Cola relocation-events
+    description: Cola SQS de **relocation** con DLQ `relocation-events-dlq` (maxReceiveCount 5). Una regla
+      de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      DemandHotspotDetected:
+        $ref: '#/components/messages/DemandHotspotDetected'
+  history-events:
+    address: history-events
+    title: Cola history-events
+    description: Cola SQS de **history** con DLQ `history-events-dlq` (maxReceiveCount 5). Una regla de
+      EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      UserRegistered:
+        $ref: '#/components/messages/UserRegistered'
+      VehiclePurchased:
+        $ref: '#/components/messages/VehiclePurchased'
+      VehicleRetired:
+        $ref: '#/components/messages/VehicleRetired'
+      VehicleStatusChanged:
+        $ref: '#/components/messages/VehicleStatusChanged'
+      VehicleReserved:
+        $ref: '#/components/messages/VehicleReserved'
+      ReservationConfirmed:
+        $ref: '#/components/messages/ReservationConfirmed'
+      ReservationCancelled:
+        $ref: '#/components/messages/ReservationCancelled'
+      ReservationExpired:
+        $ref: '#/components/messages/ReservationExpired'
+      RideStarted:
+        $ref: '#/components/messages/RideStarted'
+      RideFinished:
+        $ref: '#/components/messages/RideFinished'
+      IncidentReported:
+        $ref: '#/components/messages/IncidentReported'
+      VehicleBatteryLow:
+        $ref: '#/components/messages/VehicleBatteryLow'
+      VehicleMaintenanceRequired:
+        $ref: '#/components/messages/VehicleMaintenanceRequired'
+      MaintenanceOrderCreated:
+        $ref: '#/components/messages/MaintenanceOrderCreated'
+      VehicleWithdrawnForMaintenance:
+        $ref: '#/components/messages/VehicleWithdrawnForMaintenance'
+      MaintenanceTaskStarted:
+        $ref: '#/components/messages/MaintenanceTaskStarted'
+      MaintenanceTaskCompleted:
+        $ref: '#/components/messages/MaintenanceTaskCompleted'
+      VehicleReturnedToService:
+        $ref: '#/components/messages/VehicleReturnedToService'
+      RelocationOrderCreated:
+        $ref: '#/components/messages/RelocationOrderCreated'
+      RelocationOrderStatusChanged:
+        $ref: '#/components/messages/RelocationOrderStatusChanged'
+      RelocationOrderCompleted:
+        $ref: '#/components/messages/RelocationOrderCompleted'
+  reservation-expiry:
+    address: reservation-expiry
+    title: Cola reservation-expiry
+    description: Cola SQS de **reservation-expiry (Lambda)** con DLQ `reservation-expiry-dlq` (maxReceiveCount
+      5). Una regla de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      VehicleReserved:
+        $ref: '#/components/messages/VehicleReserved'
+      ReservationConfirmed:
+        $ref: '#/components/messages/ReservationConfirmed'
+  maintenance-detector:
+    address: maintenance-detector
+    title: Cola maintenance-detector
+    description: Cola SQS de **maintenance-detector (Lambda)** con DLQ `maintenance-detector-dlq` (maxReceiveCount
+      5). Una regla de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      TelemetryReported:
+        $ref: '#/components/messages/TelemetryReported'
+      IncidentReported:
+        $ref: '#/components/messages/IncidentReported'
+  datalake-ingest:
+    address: datalake-ingest
+    title: Cola datalake-ingest
+    description: Cola SQS de **datalake-ingest (Lambda)** con DLQ `datalake-ingest-dlq` (maxReceiveCount
+      5). Una regla de EventBridge filtra por detail-type (ADR-0002).
+    messages:
+      UserRegistered:
+        $ref: '#/components/messages/UserRegistered'
+      VehiclePurchased:
+        $ref: '#/components/messages/VehiclePurchased'
+      VehicleRetired:
+        $ref: '#/components/messages/VehicleRetired'
+      VehicleStatusChanged:
+        $ref: '#/components/messages/VehicleStatusChanged'
+      VehicleReserved:
+        $ref: '#/components/messages/VehicleReserved'
+      ReservationConfirmed:
+        $ref: '#/components/messages/ReservationConfirmed'
+      ReservationRejected:
+        $ref: '#/components/messages/ReservationRejected'
+      ReservationCancelled:
+        $ref: '#/components/messages/ReservationCancelled'
+      ReservationExpired:
+        $ref: '#/components/messages/ReservationExpired'
+      RideStarted:
+        $ref: '#/components/messages/RideStarted'
+      RideFinished:
+        $ref: '#/components/messages/RideFinished'
+      TelemetryReported:
+        $ref: '#/components/messages/TelemetryReported'
+      IncidentReported:
+        $ref: '#/components/messages/IncidentReported'
+      VehicleBatteryLow:
+        $ref: '#/components/messages/VehicleBatteryLow'
+      VehicleMaintenanceRequired:
+        $ref: '#/components/messages/VehicleMaintenanceRequired'
+      MaintenanceOrderCreated:
+        $ref: '#/components/messages/MaintenanceOrderCreated'
+      VehicleWithdrawnForMaintenance:
+        $ref: '#/components/messages/VehicleWithdrawnForMaintenance'
+      MaintenanceTaskStarted:
+        $ref: '#/components/messages/MaintenanceTaskStarted'
+      MaintenanceTaskCompleted:
+        $ref: '#/components/messages/MaintenanceTaskCompleted'
+      VehicleReturnedToService:
+        $ref: '#/components/messages/VehicleReturnedToService'
+      DemandHotspotDetected:
+        $ref: '#/components/messages/DemandHotspotDetected'
+      RelocationOrderCreated:
+        $ref: '#/components/messages/RelocationOrderCreated'
+      RelocationOrderStatusChanged:
+        $ref: '#/components/messages/RelocationOrderStatusChanged'
+      RelocationOrderCompleted:
+        $ref: '#/components/messages/RelocationOrderCompleted'
+operations:
+  publishIdentity:
+    action: send
+    title: identity publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/UserRegistered'
+  publishInventory:
+    action: send
+    title: inventory publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/VehiclePurchased'
+    - $ref: '#/channels/urbanmove-bus/messages/VehicleRetired'
+  publishAvailability:
+    action: send
+    title: availability publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/VehicleStatusChanged'
+  publishReservations:
+    action: send
+    title: reservations publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/VehicleReserved'
+    - $ref: '#/channels/urbanmove-bus/messages/ReservationConfirmed'
+    - $ref: '#/channels/urbanmove-bus/messages/ReservationRejected'
+    - $ref: '#/channels/urbanmove-bus/messages/ReservationCancelled'
+    - $ref: '#/channels/urbanmove-bus/messages/ReservationExpired'
+  publishRides:
+    action: send
+    title: rides publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/RideStarted'
+    - $ref: '#/channels/urbanmove-bus/messages/RideFinished'
+  publishTelemetry:
+    action: send
+    title: telemetry publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/TelemetryReported'
+    - $ref: '#/channels/urbanmove-bus/messages/IncidentReported'
+  publishMaintenanceDetector:
+    action: send
+    title: maintenance-detector publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/VehicleBatteryLow'
+    - $ref: '#/channels/urbanmove-bus/messages/VehicleMaintenanceRequired'
+  publishMaintenance:
+    action: send
+    title: maintenance publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/MaintenanceOrderCreated'
+    - $ref: '#/channels/urbanmove-bus/messages/VehicleWithdrawnForMaintenance'
+    - $ref: '#/channels/urbanmove-bus/messages/MaintenanceTaskStarted'
+    - $ref: '#/channels/urbanmove-bus/messages/MaintenanceTaskCompleted'
+    - $ref: '#/channels/urbanmove-bus/messages/VehicleReturnedToService'
+  publishRelocationPlanner:
+    action: send
+    title: relocation-planner publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/DemandHotspotDetected'
+  publishRelocation:
+    action: send
+    title: relocation publica
+    channel:
+      $ref: '#/channels/urbanmove-bus'
+    messages:
+    - $ref: '#/channels/urbanmove-bus/messages/RelocationOrderCreated'
+    - $ref: '#/channels/urbanmove-bus/messages/RelocationOrderStatusChanged'
+    - $ref: '#/channels/urbanmove-bus/messages/RelocationOrderCompleted'
+  consumeProfilesEvents:
+    action: receive
+    title: profiles consume
+    channel:
+      $ref: '#/channels/profiles-events'
+    messages:
+    - $ref: '#/channels/profiles-events/messages/UserRegistered'
+  consumeAvailabilityEvents:
+    action: receive
+    title: availability consume
+    channel:
+      $ref: '#/channels/availability-events'
+    messages:
+    - $ref: '#/channels/availability-events/messages/VehiclePurchased'
+    - $ref: '#/channels/availability-events/messages/VehicleRetired'
+    - $ref: '#/channels/availability-events/messages/ReservationCancelled'
+    - $ref: '#/channels/availability-events/messages/ReservationExpired'
+    - $ref: '#/channels/availability-events/messages/RideFinished'
+    - $ref: '#/channels/availability-events/messages/VehicleBatteryLow'
+    - $ref: '#/channels/availability-events/messages/VehicleMaintenanceRequired'
+  consumeTelemetryEvents:
+    action: receive
+    title: telemetry consume
+    channel:
+      $ref: '#/channels/telemetry-events'
+    messages:
+    - $ref: '#/channels/telemetry-events/messages/VehiclePurchased'
+    - $ref: '#/channels/telemetry-events/messages/RideFinished'
+    - $ref: '#/channels/telemetry-events/messages/MaintenanceTaskCompleted'
+    - $ref: '#/channels/telemetry-events/messages/VehicleReturnedToService'
+  consumeReservationsEvents:
+    action: receive
+    title: reservations consume
+    channel:
+      $ref: '#/channels/reservations-events'
+    messages:
+    - $ref: '#/channels/reservations-events/messages/RideStarted'
+  consumeMaintenanceEvents:
+    action: receive
+    title: maintenance consume
+    channel:
+      $ref: '#/channels/maintenance-events'
+    messages:
+    - $ref: '#/channels/maintenance-events/messages/VehicleBatteryLow'
+    - $ref: '#/channels/maintenance-events/messages/VehicleMaintenanceRequired'
+  consumeRelocationEvents:
+    action: receive
+    title: relocation consume
+    channel:
+      $ref: '#/channels/relocation-events'
+    messages:
+    - $ref: '#/channels/relocation-events/messages/DemandHotspotDetected'
+  consumeHistoryEvents:
+    action: receive
+    title: history consume
+    channel:
+      $ref: '#/channels/history-events'
+    messages:
+    - $ref: '#/channels/history-events/messages/UserRegistered'
+    - $ref: '#/channels/history-events/messages/VehiclePurchased'
+    - $ref: '#/channels/history-events/messages/VehicleRetired'
+    - $ref: '#/channels/history-events/messages/VehicleStatusChanged'
+    - $ref: '#/channels/history-events/messages/VehicleReserved'
+    - $ref: '#/channels/history-events/messages/ReservationConfirmed'
+    - $ref: '#/channels/history-events/messages/ReservationCancelled'
+    - $ref: '#/channels/history-events/messages/ReservationExpired'
+    - $ref: '#/channels/history-events/messages/RideStarted'
+    - $ref: '#/channels/history-events/messages/RideFinished'
+    - $ref: '#/channels/history-events/messages/IncidentReported'
+    - $ref: '#/channels/history-events/messages/VehicleBatteryLow'
+    - $ref: '#/channels/history-events/messages/VehicleMaintenanceRequired'
+    - $ref: '#/channels/history-events/messages/MaintenanceOrderCreated'
+    - $ref: '#/channels/history-events/messages/VehicleWithdrawnForMaintenance'
+    - $ref: '#/channels/history-events/messages/MaintenanceTaskStarted'
+    - $ref: '#/channels/history-events/messages/MaintenanceTaskCompleted'
+    - $ref: '#/channels/history-events/messages/VehicleReturnedToService'
+    - $ref: '#/channels/history-events/messages/RelocationOrderCreated'
+    - $ref: '#/channels/history-events/messages/RelocationOrderStatusChanged'
+    - $ref: '#/channels/history-events/messages/RelocationOrderCompleted'
+  consumeReservationExpiry:
+    action: receive
+    title: reservation-expiry (Lambda) consume
+    channel:
+      $ref: '#/channels/reservation-expiry'
+    messages:
+    - $ref: '#/channels/reservation-expiry/messages/VehicleReserved'
+    - $ref: '#/channels/reservation-expiry/messages/ReservationConfirmed'
+  consumeMaintenanceDetector:
+    action: receive
+    title: maintenance-detector (Lambda) consume
+    channel:
+      $ref: '#/channels/maintenance-detector'
+    messages:
+    - $ref: '#/channels/maintenance-detector/messages/TelemetryReported'
+    - $ref: '#/channels/maintenance-detector/messages/IncidentReported'
+  consumeDatalakeIngest:
+    action: receive
+    title: datalake-ingest (Lambda) consume
+    channel:
+      $ref: '#/channels/datalake-ingest'
+    messages:
+    - $ref: '#/channels/datalake-ingest/messages/UserRegistered'
+    - $ref: '#/channels/datalake-ingest/messages/VehiclePurchased'
+    - $ref: '#/channels/datalake-ingest/messages/VehicleRetired'
+    - $ref: '#/channels/datalake-ingest/messages/VehicleStatusChanged'
+    - $ref: '#/channels/datalake-ingest/messages/VehicleReserved'
+    - $ref: '#/channels/datalake-ingest/messages/ReservationConfirmed'
+    - $ref: '#/channels/datalake-ingest/messages/ReservationRejected'
+    - $ref: '#/channels/datalake-ingest/messages/ReservationCancelled'
+    - $ref: '#/channels/datalake-ingest/messages/ReservationExpired'
+    - $ref: '#/channels/datalake-ingest/messages/RideStarted'
+    - $ref: '#/channels/datalake-ingest/messages/RideFinished'
+    - $ref: '#/channels/datalake-ingest/messages/TelemetryReported'
+    - $ref: '#/channels/datalake-ingest/messages/IncidentReported'
+    - $ref: '#/channels/datalake-ingest/messages/VehicleBatteryLow'
+    - $ref: '#/channels/datalake-ingest/messages/VehicleMaintenanceRequired'
+    - $ref: '#/channels/datalake-ingest/messages/MaintenanceOrderCreated'
+    - $ref: '#/channels/datalake-ingest/messages/VehicleWithdrawnForMaintenance'
+    - $ref: '#/channels/datalake-ingest/messages/MaintenanceTaskStarted'
+    - $ref: '#/channels/datalake-ingest/messages/MaintenanceTaskCompleted'
+    - $ref: '#/channels/datalake-ingest/messages/VehicleReturnedToService'
+    - $ref: '#/channels/datalake-ingest/messages/DemandHotspotDetected'
+    - $ref: '#/channels/datalake-ingest/messages/RelocationOrderCreated'
+    - $ref: '#/channels/datalake-ingest/messages/RelocationOrderStatusChanged'
+    - $ref: '#/channels/datalake-ingest/messages/RelocationOrderCompleted'
+components:
+  messages:
+    UserRegistered:
+      name: UserRegistered
+      title: UserRegistered
+      summary: Alta de usuario final.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: UserRegistered
+          source:
+            type: string
+            const: urbanmove.identity
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: UserRegistered
+            source:
+              const: urbanmove.identity
+            data:
+              $ref: '#/components/schemas/UserRegisteredData'
+      x-producer: identity
+    VehiclePurchased:
+      name: VehiclePurchased
+      title: VehiclePurchased
+      summary: Compra o incorporación de un vehículo (T1).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: VehiclePurchased
+          source:
+            type: string
+            const: urbanmove.inventory
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: VehiclePurchased
+            source:
+              const: urbanmove.inventory
+            data:
+              $ref: '#/components/schemas/VehiclePurchasedData'
+      x-producer: inventory
+    VehicleRetired:
+      name: VehicleRetired
+      title: VehicleRetired
+      summary: Baja definitiva (T15).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: VehicleRetired
+          source:
+            type: string
+            const: urbanmove.inventory
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: VehicleRetired
+            source:
+              const: urbanmove.inventory
+            data:
+              $ref: '#/components/schemas/VehicleRetiredData'
+      x-producer: inventory
+    VehicleStatusChanged:
+      name: VehicleStatusChanged
+      title: VehicleStatusChanged
+      summary: Cada transición aplicada sobre un vehículo (T1–T15).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: VehicleStatusChanged
+          source:
+            type: string
+            const: urbanmove.availability
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: VehicleStatusChanged
+            source:
+              const: urbanmove.availability
+            data:
+              $ref: '#/components/schemas/VehicleStatusChangedData'
+      x-producer: availability
+    VehicleReserved:
+      name: VehicleReserved
+      title: VehicleReserved
+      summary: Reserva creada (PENDING).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: VehicleReserved
+          source:
+            type: string
+            const: urbanmove.reservations
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: VehicleReserved
+            source:
+              const: urbanmove.reservations
+            data:
+              $ref: '#/components/schemas/VehicleReservedData'
+      x-producer: reservations
+    ReservationConfirmed:
+      name: ReservationConfirmed
+      title: ReservationConfirmed
+      summary: Reserva confirmada; renueva expires_at.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: ReservationConfirmed
+          source:
+            type: string
+            const: urbanmove.reservations
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: ReservationConfirmed
+            source:
+              const: urbanmove.reservations
+            data:
+              $ref: '#/components/schemas/ReservationConfirmedData'
+      x-producer: reservations
+    ReservationRejected:
+      name: ReservationRejected
+      title: ReservationRejected
+      summary: Intento de reserva sobre un vehículo no disponible (demanda insatisfecha).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: ReservationRejected
+          source:
+            type: string
+            const: urbanmove.reservations
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: ReservationRejected
+            source:
+              const: urbanmove.reservations
+            data:
+              $ref: '#/components/schemas/ReservationRejectedData'
+      x-producer: reservations
+    ReservationCancelled:
+      name: ReservationCancelled
+      title: ReservationCancelled
+      summary: Cancelada por el usuario o compensación (reason=COMPENSATION).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: ReservationCancelled
+          source:
+            type: string
+            const: urbanmove.reservations
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: ReservationCancelled
+            source:
+              const: urbanmove.reservations
+            data:
+              $ref: '#/components/schemas/ReservationCancelledData'
+      x-producer: reservations
+    ReservationExpired:
+      name: ReservationExpired
+      title: ReservationExpired
+      summary: Expirada por reservation-expiry.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: ReservationExpired
+          source:
+            type: string
+            const: urbanmove.reservations
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: ReservationExpired
+            source:
+              const: urbanmove.reservations
+            data:
+              $ref: '#/components/schemas/ReservationExpiredData'
+      x-producer: reservations
+    RideStarted:
+      name: RideStarted
+      title: RideStarted
+      summary: Viaje iniciado (T4/T5).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: RideStarted
+          source:
+            type: string
+            const: urbanmove.rides
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: RideStarted
+            source:
+              const: urbanmove.rides
+            data:
+              $ref: '#/components/schemas/RideStartedData'
+      x-producer: rides
+    RideFinished:
+      name: RideFinished
+      title: RideFinished
+      summary: Viaje finalizado con duración y coste.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: RideFinished
+          source:
+            type: string
+            const: urbanmove.rides
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: RideFinished
+            source:
+              const: urbanmove.rides
+            data:
+              $ref: '#/components/schemas/RideFinishedData'
+      x-producer: rides
+    TelemetryReported:
+      name: TelemetryReported
+      title: TelemetryReported
+      summary: Estado físico actual del vehículo tras cada cambio.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: TelemetryReported
+          source:
+            type: string
+            const: urbanmove.telemetry
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: TelemetryReported
+            source:
+              const: urbanmove.telemetry
+            data:
+              $ref: '#/components/schemas/TelemetryReportedData'
+      x-producer: telemetry
+    IncidentReported:
+      name: IncidentReported
+      title: IncidentReported
+      summary: Incidencia reportada por un usuario o técnico.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: IncidentReported
+          source:
+            type: string
+            const: urbanmove.telemetry
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: IncidentReported
+            source:
+              const: urbanmove.telemetry
+            data:
+              $ref: '#/components/schemas/IncidentReportedData'
+      x-producer: telemetry
+    VehicleBatteryLow:
+      name: VehicleBatteryLow
+      title: VehicleBatteryLow
+      summary: Batería bajo BATTERY_LOW_THRESHOLD.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: VehicleBatteryLow
+          source:
+            type: string
+            const: urbanmove.maintenance-detector
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: VehicleBatteryLow
+            source:
+              const: urbanmove.maintenance-detector
+            data:
+              $ref: '#/components/schemas/VehicleBatteryLowData'
+      x-producer: maintenance-detector
+    VehicleMaintenanceRequired:
+      name: VehicleMaintenanceRequired
+      title: VehicleMaintenanceRequired
+      summary: Uso excesivo o incidencia grave.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: VehicleMaintenanceRequired
+          source:
+            type: string
+            const: urbanmove.maintenance-detector
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: VehicleMaintenanceRequired
+            source:
+              const: urbanmove.maintenance-detector
+            data:
+              $ref: '#/components/schemas/VehicleMaintenanceRequiredData'
+      x-producer: maintenance-detector
+    MaintenanceOrderCreated:
+      name: MaintenanceOrderCreated
+      title: MaintenanceOrderCreated
+      summary: Orden OPEN (automática o manual).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: MaintenanceOrderCreated
+          source:
+            type: string
+            const: urbanmove.maintenance
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: MaintenanceOrderCreated
+            source:
+              const: urbanmove.maintenance
+            data:
+              $ref: '#/components/schemas/MaintenanceOrderCreatedData'
+      x-producer: maintenance
+    VehicleWithdrawnForMaintenance:
+      name: VehicleWithdrawnForMaintenance
+      title: VehicleWithdrawnForMaintenance
+      summary: Vehículo retirado (T9).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: VehicleWithdrawnForMaintenance
+          source:
+            type: string
+            const: urbanmove.maintenance
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: VehicleWithdrawnForMaintenance
+            source:
+              const: urbanmove.maintenance
+            data:
+              $ref: '#/components/schemas/VehicleWithdrawnForMaintenanceData'
+      x-producer: maintenance
+    MaintenanceTaskStarted:
+      name: MaintenanceTaskStarted
+      title: MaintenanceTaskStarted
+      summary: Tarea iniciada (T11).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: MaintenanceTaskStarted
+          source:
+            type: string
+            const: urbanmove.maintenance
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: MaintenanceTaskStarted
+            source:
+              const: urbanmove.maintenance
+            data:
+              $ref: '#/components/schemas/MaintenanceTaskStartedData'
+      x-producer: maintenance
+    MaintenanceTaskCompleted:
+      name: MaintenanceTaskCompleted
+      title: MaintenanceTaskCompleted
+      summary: Tarea completada (T12).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: MaintenanceTaskCompleted
+          source:
+            type: string
+            const: urbanmove.maintenance
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: MaintenanceTaskCompleted
+            source:
+              const: urbanmove.maintenance
+            data:
+              $ref: '#/components/schemas/MaintenanceTaskCompletedData'
+      x-producer: maintenance
+    VehicleReturnedToService:
+      name: VehicleReturnedToService
+      title: VehicleReturnedToService
+      summary: Reincorporación en una zona (T13).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: VehicleReturnedToService
+          source:
+            type: string
+            const: urbanmove.maintenance
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: VehicleReturnedToService
+            source:
+              const: urbanmove.maintenance
+            data:
+              $ref: '#/components/schemas/VehicleReturnedToServiceData'
+      x-producer: maintenance
+    DemandHotspotDetected:
+      name: DemandHotspotDetected
+      title: DemandHotspotDetected
+      summary: Zona en déficit con una zona origen con exceso.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: DemandHotspotDetected
+          source:
+            type: string
+            const: urbanmove.relocation-planner
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: DemandHotspotDetected
+            source:
+              const: urbanmove.relocation-planner
+            data:
+              $ref: '#/components/schemas/DemandHotspotDetectedData'
+      x-producer: relocation-planner
+    RelocationOrderCreated:
+      name: RelocationOrderCreated
+      title: RelocationOrderCreated
+      summary: Orden de recolocación CREATED.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: RelocationOrderCreated
+          source:
+            type: string
+            const: urbanmove.relocation
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: RelocationOrderCreated
+            source:
+              const: urbanmove.relocation
+            data:
+              $ref: '#/components/schemas/RelocationOrderCreatedData'
+      x-producer: relocation
+    RelocationOrderStatusChanged:
+      name: RelocationOrderStatusChanged
+      title: RelocationOrderStatusChanged
+      summary: Cambio de estado de la orden.
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: RelocationOrderStatusChanged
+          source:
+            type: string
+            const: urbanmove.relocation
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: RelocationOrderStatusChanged
+            source:
+              const: urbanmove.relocation
+            data:
+              $ref: '#/components/schemas/RelocationOrderStatusChangedData'
+      x-producer: relocation
+    RelocationOrderCompleted:
+      name: RelocationOrderCompleted
+      title: RelocationOrderCompleted
+      summary: Vehículos entregados en destino (T14).
+      contentType: application/json
+      headers:
+        type: object
+        description: Atributos de EventBridge
+        properties:
+          detail-type:
+            type: string
+            const: RelocationOrderCompleted
+          source:
+            type: string
+            const: urbanmove.relocation
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/Envelope'
+        - type: object
+          properties:
+            event_type:
+              const: RelocationOrderCompleted
+            source:
+              const: urbanmove.relocation
+            data:
+              $ref: '#/components/schemas/RelocationOrderCompletedData'
+      x-producer: relocation
+  schemas:
+    Envelope:
+      type: object
+      description: Envelope común (docs/events/envelope.schema.json).
+      required:
+      - event_id
+      - event_type
+      - schema_version
+      - timestamp
+      - source
+      - correlation_id
+      - data
+      properties:
+        event_id:
+          type: string
+          format: uuid
+          description: Clave de idempotencia
+        event_type:
+          type: string
+          pattern: ^[A-Z][A-Za-z]+$
+        schema_version:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+$
+          examples:
+          - '1.0'
+        timestamp:
+          type: string
+          format: date-time
+        source:
+          type: string
+          pattern: ^urbanmove\.[a-z-]+$
+        correlation_id:
+          type: string
+          minLength: 1
+          description: Heredado de X-Correlation-ID o del evento de origen
+        data:
+          type: object
+    UserRegisteredData:
+      type: object
+      required:
+      - user_id
+      - email
+      - name
+      - role
+      properties:
+        user_id:
+          type: string
+        email:
+          type: string
+        name:
+          type: string
+        role:
+          type: string
+          enum:
+          - USER
+          - MAINTENANCE
+          - ADMIN
+    VehiclePurchasedData:
+      type: object
+      required:
+      - vehicle_id
+      - type
+      - model
+      - purchase_date
+      - price_eur
+      - initial_zone_id
+      properties:
+        vehicle_id:
+          type: string
+        type:
+          type: string
+          enum:
+          - BIKE
+          - SCOOTER
+        model:
+          type: string
+        purchase_date:
+          type: string
+          format: date
+        price_eur:
+          type: number
+        initial_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+    VehicleRetiredData:
+      type: object
+      required:
+      - vehicle_id
+      - reason
+      properties:
+        vehicle_id:
+          type: string
+        reason:
+          type: string
+    VehicleStatusChangedData:
+      type: object
+      required:
+      - vehicle_id
+      - type
+      - from_status
+      - to_status
+      - reason
+      - zone_id
+      - related_id
+      properties:
+        vehicle_id:
+          type: string
+        type:
+          type: string
+          enum:
+          - BIKE
+          - SCOOTER
+        from_status:
+          type:
+          - string
+          - 'null'
+          enum:
+          - AVAILABLE
+          - RESERVED
+          - IN_USE
+          - LOW_BATTERY
+          - WITHDRAWN
+          - CHARGING
+          - REPAIRING
+          - READY_FOR_SERVICE
+          - RETIRED
+          - null
+          description: null en el alta (T1)
+        to_status:
+          type: string
+          enum:
+          - AVAILABLE
+          - RESERVED
+          - IN_USE
+          - LOW_BATTERY
+          - WITHDRAWN
+          - CHARGING
+          - REPAIRING
+          - READY_FOR_SERVICE
+          - RETIRED
+        reason:
+          type:
+          - string
+          - 'null'
+        zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        related_id:
+          type:
+          - string
+          - 'null'
+    VehicleReservedData:
+      type: object
+      required:
+      - reservation_id
+      - user_id
+      - vehicle_id
+      - vehicle_type
+      - zone_id
+      - expires_at
+      properties:
+        reservation_id:
+          type: string
+        user_id:
+          type: string
+        vehicle_id:
+          type: string
+        vehicle_type:
+          type: string
+          enum:
+          - BIKE
+          - SCOOTER
+        zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        expires_at:
+          type: string
+          format: date-time
+    ReservationConfirmedData:
+      type: object
+      required:
+      - reservation_id
+      - user_id
+      - vehicle_id
+      - expires_at
+      properties:
+        reservation_id:
+          type: string
+        user_id:
+          type: string
+        vehicle_id:
+          type: string
+        expires_at:
+          type: string
+          format: date-time
+    ReservationRejectedData:
+      type: object
+      required:
+      - user_id
+      - vehicle_id
+      - zone_id
+      - vehicle_type
+      - reason
+      properties:
+        user_id:
+          type: string
+        vehicle_id:
+          type: string
+        zone_id:
+          type:
+          - string
+          - 'null'
+        vehicle_type:
+          type:
+          - string
+          - 'null'
+          enum:
+          - BIKE
+          - SCOOTER
+          - null
+        reason:
+          type: string
+    ReservationCancelledData:
+      type: object
+      required:
+      - reservation_id
+      - user_id
+      - vehicle_id
+      - zone_id
+      properties:
+        reservation_id:
+          type: string
+        user_id:
+          type: string
+        vehicle_id:
+          type: string
+        zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        reason:
+          type: string
+    ReservationExpiredData:
+      type: object
+      required:
+      - reservation_id
+      - user_id
+      - vehicle_id
+      - zone_id
+      properties:
+        reservation_id:
+          type: string
+        user_id:
+          type: string
+        vehicle_id:
+          type: string
+        zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+    RideStartedData:
+      type: object
+      required:
+      - ride_id
+      - user_id
+      - vehicle_id
+      - vehicle_type
+      - origin_zone_id
+      - started_at
+      properties:
+        ride_id:
+          type: string
+        user_id:
+          type: string
+        vehicle_id:
+          type: string
+        vehicle_type:
+          type: string
+          enum:
+          - BIKE
+          - SCOOTER
+        reservation_id:
+          type:
+          - string
+          - 'null'
+        origin_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        started_at:
+          type: string
+          format: date-time
+    RideFinishedData:
+      type: object
+      required:
+      - ride_id
+      - user_id
+      - vehicle_id
+      - vehicle_type
+      - origin_zone_id
+      - destination_zone_id
+      - started_at
+      - finished_at
+      - duration_min
+      - distance_km
+      - cost_eur
+      - zone_validated
+      properties:
+        ride_id:
+          type: string
+        user_id:
+          type: string
+        vehicle_id:
+          type: string
+        vehicle_type:
+          type: string
+          enum:
+          - BIKE
+          - SCOOTER
+        origin_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        destination_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+        duration_min:
+          type: integer
+        distance_km:
+          type: number
+        cost_eur:
+          type: number
+        zone_validated:
+          type: boolean
+    TelemetryReportedData:
+      type: object
+      required:
+      - vehicle_id
+      - battery_pct
+      - km_total
+      - uses_since_revision
+      - location
+      properties:
+        vehicle_id:
+          type: string
+        battery_pct:
+          type: number
+        km_total:
+          type: number
+        uses_since_revision:
+          type: integer
+        location:
+          type:
+          - object
+          - 'null'
+          properties:
+            lat:
+              type: number
+            lon:
+              type: number
+          description: null si nunca se ha reportado posición
+        vehicle_type:
+          type: string
+          enum:
+          - BIKE
+          - SCOOTER
+        zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+    IncidentReportedData:
+      type: object
+      required:
+      - incident_id
+      - vehicle_id
+      - kind
+      - description
+      - reported_by
+      - reporter_role
+      properties:
+        incident_id:
+          type: string
+        vehicle_id:
+          type: string
+        kind:
+          type: string
+          enum:
+          - BREAKDOWN
+          - VANDALISM
+          - LOCKED
+          - MISSING
+          - OTHER
+        description:
+          type: string
+        reported_by:
+          type: string
+        reporter_role:
+          type: string
+    VehicleBatteryLowData:
+      type: object
+      required:
+      - vehicle_id
+      - battery_pct
+      - threshold
+      properties:
+        vehicle_id:
+          type: string
+        battery_pct:
+          type: number
+        threshold:
+          type: number
+    VehicleMaintenanceRequiredData:
+      type: object
+      required:
+      - vehicle_id
+      - reason
+      - details
+      properties:
+        vehicle_id:
+          type: string
+        reason:
+          type: string
+          enum:
+          - USAGE
+          - INCIDENT
+        details:
+          type: object
+          description: '{uses_since_revision, threshold} (USAGE) o {incident_id, kind, description} (INCIDENT)'
+    MaintenanceOrderCreatedData:
+      type: object
+      required:
+      - order_id
+      - vehicle_id
+      - reasons
+      properties:
+        order_id:
+          type: string
+        vehicle_id:
+          type: string
+        reasons:
+          type: array
+          items:
+            type: string
+            enum:
+            - BATTERY_LOW
+            - USAGE
+            - INCIDENT
+            - MANUAL
+    VehicleWithdrawnForMaintenanceData:
+      type: object
+      required:
+      - order_id
+      - vehicle_id
+      - zone_id
+      properties:
+        order_id:
+          type: string
+        vehicle_id:
+          type: string
+        zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+    MaintenanceTaskStartedData:
+      type: object
+      required:
+      - order_id
+      - vehicle_id
+      - task_id
+      - task_type
+      properties:
+        order_id:
+          type: string
+        vehicle_id:
+          type: string
+        task_id:
+          type: string
+        task_type:
+          type: string
+          enum:
+          - CHARGE
+          - REPAIR
+          - INSPECTION
+    MaintenanceTaskCompletedData:
+      type: object
+      required:
+      - order_id
+      - vehicle_id
+      - task_id
+      - task_type
+      - duration_min
+      properties:
+        order_id:
+          type: string
+        vehicle_id:
+          type: string
+        task_id:
+          type: string
+        task_type:
+          type: string
+          enum:
+          - CHARGE
+          - REPAIR
+          - INSPECTION
+        duration_min:
+          type: integer
+    VehicleReturnedToServiceData:
+      type: object
+      required:
+      - order_id
+      - vehicle_id
+      - zone_id
+      - out_of_service_min
+      properties:
+        order_id:
+          type: string
+        vehicle_id:
+          type: string
+        zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        out_of_service_min:
+          type: integer
+    DemandHotspotDetectedData:
+      type: object
+      required:
+      - target_zone_id
+      - source_zone_id
+      - vehicle_type
+      - available
+      - demand_last_hour
+      - suggested_quantity
+      - window_start
+      - window_end
+      properties:
+        target_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        source_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        vehicle_type:
+          type: string
+          enum:
+          - BIKE
+          - SCOOTER
+        available:
+          type: integer
+        demand_last_hour:
+          type: integer
+        suggested_quantity:
+          type: integer
+        window_start:
+          type: string
+          format: date-time
+        window_end:
+          type: string
+          format: date-time
+    RelocationOrderCreatedData:
+      type: object
+      required:
+      - order_id
+      - source_zone_id
+      - target_zone_id
+      - vehicle_type
+      - quantity
+      - origin
+      properties:
+        order_id:
+          type: string
+        source_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        target_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        vehicle_type:
+          type: string
+          enum:
+          - BIKE
+          - SCOOTER
+        quantity:
+          type: integer
+        origin:
+          type: string
+          enum:
+          - AUTO
+          - MANUAL
+    RelocationOrderStatusChangedData:
+      type: object
+      required:
+      - order_id
+      - from_status
+      - to_status
+      properties:
+        order_id:
+          type: string
+        from_status:
+          type: string
+        to_status:
+          type: string
+        assigned_to:
+          type:
+          - string
+          - 'null'
+    RelocationOrderCompletedData:
+      type: object
+      required:
+      - order_id
+      - vehicle_ids
+      - source_zone_id
+      - target_zone_id
+      - delay_min
+      properties:
+        order_id:
+          type: string
+        vehicle_ids:
+          type: array
+          items:
+            type: string
+        source_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        target_zone_id:
+          type: string
+          description: zone_id (p. ej. triana)
+        delay_min:
+          type: integer

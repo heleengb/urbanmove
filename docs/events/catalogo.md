@@ -1,5 +1,8 @@
 # Catálogo de eventos de dominio
 
+Contrato formal en AsyncAPI 3.0: [`asyncapi.yaml`](asyncapi.yaml) (canales = bus y colas SQS,
+mensajes = envelope + esquema de `data` de cada evento de esta tabla).
+
 ## Envelope común
 
 Todos los eventos se publican en el bus `urbanmove-bus` con `Source = <source>` y

@@ -82,13 +82,11 @@ Diagramas en **Mermaid** (se renderizan en GitHub) o PlantUML/C4, siempre relaci
   de asignación al iniciar.
 - **Contratos:** `scripts/export_openapi.py` → `docs/api/openapi/*.json` (12 servicios; el CI ejecuta
   `--check`). `docs/events/asyncapi.yaml` (AsyncAPI 3.0: bus + 10 colas, 24 mensajes con envelope y
-  esquema de `data`); los esquemas se validaron contra 71 eventos reales del historial local.
+  esquema de `data`); validado con `npx @asyncapi/cli validate` (@asyncapi/cli 6.3.1: 0 errores, 0 avisos; solo la
+  recomendación informativa de pasar a 3.1.0) y sus esquemas contra 71 eventos reales del historial local.
   `docs/analytics/data-marts.md` con los 7 marts.
 
 ### Pendiente
 
-- Validar `asyncapi.yaml` con el CLI oficial (`npx @asyncapi/cli validate docs/events/asyncapi.yaml`):
-  no se ejecutó aquí; sí se comprobó que todas las `$ref` resuelven y que cada esquema es JSON
-  Schema válido.
 - La app no se ha desplegado en AWS (el entorno se destruyó tras la fase 11); la ruta
   `/mantenimiento` está en Terraform pero sin probar en el ALB.

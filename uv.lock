@@ -14,6 +14,7 @@ resolution-markers = [
 members = [
     "analytics",
     "app-dashboard",
+    "app-maintenance",
     "app-users",
     "availability",
     "datalake-ingest",
@@ -109,6 +110,23 @@ wheels = [
 name = "app-dashboard"
 version = "0.1.0"
 source = { editable = "apps/dashboard" }
+dependencies = [
+    { name = "httpx" },
+    { name = "pandas" },
+    { name = "streamlit" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28" },
+    { name = "pandas", specifier = ">=2.2" },
+    { name = "streamlit", specifier = ">=1.40" },
+]
+
+[[package]]
+name = "app-maintenance"
+version = "0.1.0"
+source = { editable = "apps/maintenance" }
 dependencies = [
     { name = "httpx" },
     { name = "pandas" },

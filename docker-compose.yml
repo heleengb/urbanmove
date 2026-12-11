@@ -196,6 +196,20 @@ services:
       HISTORY_URL: http://history:8000
     restart: unless-stopped
 
+  app-maintenance:
+    build: { context: ., dockerfile: apps/maintenance/Dockerfile }
+    ports: ["8502:8501"]
+    environment:
+      IDENTITY_URL: http://identity:8000
+      ZONES_URL: http://zones:8000
+      INVENTORY_URL: http://inventory:8000
+      AVAILABILITY_URL: http://availability:8000
+      TELEMETRY_URL: http://telemetry:8000
+      MAINTENANCE_URL: http://maintenance:8000
+      RELOCATION_URL: http://relocation:8000
+      HISTORY_URL: http://history:8000
+    restart: unless-stopped
+
   dashboard:
     build: { context: ., dockerfile: apps/dashboard/Dockerfile }
     ports: ["8503:8501"]

@@ -163,6 +163,24 @@ locals {
         HISTORY_URL      = "http://history:8000"
       }
     }
+    # App de mantenimiento y operaciones en /mantenimiento (Streamlit con prefijo de ruta).
+    app-maintenance = {
+      port     = 8502
+      paths    = ["/mantenimiento", "/mantenimiento/*"]
+      priority = 910
+      health   = "/mantenimiento/_stcore/health"
+      env = {
+        IDENTITY_URL                   = "http://identity:8000"
+        ZONES_URL                      = "http://zones:8000"
+        INVENTORY_URL                  = "http://inventory:8000"
+        AVAILABILITY_URL               = "http://availability:8000"
+        TELEMETRY_URL                  = "http://telemetry:8000"
+        MAINTENANCE_URL                = "http://maintenance:8000"
+        RELOCATION_URL                 = "http://relocation:8000"
+        HISTORY_URL                    = "http://history:8000"
+        STREAMLIT_SERVER_BASE_URL_PATH = "mantenimiento"
+      }
+    }
     # Dashboard operativo en /dashboard (Streamlit con prefijo de ruta).
     app-dashboard = {
       port     = 8503

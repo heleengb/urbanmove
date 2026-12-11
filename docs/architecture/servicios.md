@@ -41,7 +41,7 @@ flowchart LR
   end
 
   UA --> ID & PR & ZN & AV & RS & RD & HI
-  MA --> ID & IN & AV & TE & MT & RL & HI
+  MA --> ID & ZN & IN & AV & TE & MT & RL & HI
   DB --> AN
 
   RS -- hold síncrono --> AV
@@ -101,19 +101,25 @@ accede vía API o eventos.
 
 | Servicio | Tabla DynamoDB | Entidad principal | Clave |
 |---|---|---|---|
-| identity | `urbanmove-identity` | Credenciales y rol | `user_id` (+ GSI `email`) |
+| identity | `urbanmove-identity` | Credenciales y rol | `pk` = `USER#<user_id>` (+ ítem `EMAIL#<email>` para la unicidad del email) |
 | profiles | `urbanmove-profiles` | Perfil de usuario | `user_id` |
 | zones | `urbanmove-zones` | Zona | `zone_id` |
 | inventory | `urbanmove-inventory` | Vehículo (activo) | `vehicle_id` |
-| availability | `urbanmove-availability` | Estado operativo del vehículo | `vehicle_id` (+ GSI `zone_id`+`status`) |
-| telemetry | `urbanmove-telemetry` | Lectura actual e incidencias | `vehicle_id` / `incident_id` |
-| reservations | `urbanmove-reservations` | Reserva | `reservation_id` (+ GSI `user_id`) |
-| rides | `urbanmove-rides` | Viaje | `ride_id` (+ GSI `user_id`) |
-| maintenance | `urbanmove-maintenance` | Orden de mantenimiento | `order_id` (+ GSI `vehicle_id`) |
-| relocation | `urbanmove-relocation` | Orden de recolocación | `order_id` |
-| history | `urbanmove-history` | Entrada de historial | `entity_key` (`USER#id`/`VEHICLE#id`) + `sk` (`timestamp#event_id`) |
-| analytics | `urbanmove-datamarts` (escrita por `datamart-builder`) | Agregados por mart | `mart` + `bucket` |
-| *(todos los consumidores)* | tabla propia de `processed_events` o atributo condicional | Idempotencia | `event_id` |
+| availability | `urbanmove-availability` | Estado operativo del vehículo | `vehicle_id` (+ GSI `zone-index`: `zone_id` + `status`) |
+| telemetry | `urbanmove-telemetry` | Lectura actual del vehículo | `vehicle_id` |
+| telemetry | `urbanmove-incidents` | Incidencia | `incident_id` (+ GSI `vehicle-index`: `vehicle_id` + `created_at`) |
+| telemetry | `urbanmove-telemetry-processed` | Eventos ya aplicados (restar batería no es idempotente) | `event_id` (TTL) |
+| reservations | `urbanmove-reservations` | Reserva (+ bloqueo `USERLOCK#<user_id>`: una activa por usuario) | `reservation_id` (+ GSI `user-index`) |
+| rides | `urbanmove-rides` | Viaje (+ bloqueo `USERLOCK#<user_id>`: uno en curso por usuario) | `ride_id` (+ GSI `user-index`) |
+| maintenance | `urbanmove-maintenance` | Orden de mantenimiento (+ bloqueo `VEHICLELOCK#<vehicle_id>`: una abierta por vehículo) | `order_id` (+ GSI `vehicle-index`) |
+| relocation | `urbanmove-relocation` | Orden de recolocación (+ bloqueo `ZONELOCK#<zone_id>`: una activa por zona destino) | `order_id` |
+| history | `urbanmove-history` | Entrada de historial | `entity_key` (`USER#id`/`VEHICLE#id`) + `sk` (`timestamp#event_id`) (+ GSI `correlation-index`) |
+| analytics | `urbanmove-datamarts` (escrita por `datamart-builder`, leída por `analytics` y `relocation-planner`) | Agregados por mart, estado de flota y marcas del planificador | `mart` + `bucket` (TTL) |
+
+Los bloqueos (`libs/common/urbanmove_common/locks.py`) viven en la tabla del propio servicio, con un
+prefijo propio en la clave (`USERLOCK#`, `VEHICLELOCK#`, `ZONELOCK#`), y se adquieren con una escritura condicional. El resto de consumidores
+son idempotentes por diseño (escrituras condicionales sobre el estado o claves deterministas con
+`event_id`), así que no necesitan tabla de `processed_events`.
 
 El **Data Lake** (S3) pertenece a la capa analítica: lo escribe solo `datalake-ingest` y lo lee solo
 `datamart-builder` / Athena. Ningún microservicio lo usa como base de datos transaccional.

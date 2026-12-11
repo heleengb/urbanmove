@@ -45,7 +45,8 @@ def main() -> int:
     for service in services():
         content = render(service)
         path = OUT / f"{service}.json"
-        current = path.read_text(encoding="utf-8") if path.exists() else None
+        # Sin distinguir CRLF/LF: en Windows git puede reescribir los saltos de línea al hacer checkout.
+        current = path.read_text(encoding="utf-8").replace("\r\n", "\n") if path.exists() else None
         if current == content:
             print(f"  = {service}")
             continue

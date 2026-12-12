@@ -37,7 +37,7 @@ Lambdas en LocalStack, `seed_fleet.py`, `simulate_telemetry.py -n 3` y `simulate
 
 ```bash
 URBANMOVE_E2E=1 uv run pytest apps/maintenance
-# 12 passed: 10 del cliente y la interfaz + test_maintenance_flow (11.2) + test_relocation_flow (11.3)
+# 13 passed: 11 del cliente y la interfaz + test_maintenance_flow (11.2) + test_relocation_flow (11.3)
 ```
 
 `test_maintenance_flow` pulsa los botones de la app (con `streamlit.testing.AppTest`) para

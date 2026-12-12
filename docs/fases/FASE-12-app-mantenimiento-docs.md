@@ -70,9 +70,9 @@ Diagramas en **Mermaid** (se renderizan en GitHub) o PlantUML/C4, siempre relaci
   Recolocación, Flota y, para ADMIN, Personal (alta de técnicos). Integrada en
   `docker-compose.yml`, la matriz `build-apps` del CI y `infra/terraform/main.tf` (`local.apps`).
 - **Tests:** 9 del cliente (`httpx.MockTransport`: login solo de personal, cabeceras, cuerpos de
-  cada acción, 409/503), 1 de humo y 2 extremo a extremo con `AppTest` contra el entorno
+  cada acción, 409/503), 2 de interfaz sin backend (humo y error de login visible al momento) y 2 extremo a extremo con `AppTest` contra el entorno
   (`URBANMOVE_E2E=1`): flujo 11.2 completo (incidencia → orden → retirar → recarga → reincorporar
-  → historial) y 11.3 (crear → asignar → iniciar → completar → vehículos en destino). Pasan en local.
+  → historial) y 11.3 (crear → asignar → iniciar → completar → vehículos en destino). Pasan en local y en AWS.
 - **Capturas** de los dos flujos con datos reales (orden AUTO por batería baja, orden AUTO de
   recolocación del planificador) en `docs/evidencias/app-mantenimiento/`.
 - **Documentación:** `docs/architecture/c4-contexto.md`, `c4-contenedores.md` (lógica, AWS y
@@ -86,7 +86,11 @@ Diagramas en **Mermaid** (se renderizan en GitHub) o PlantUML/C4, siempre relaci
   recomendación informativa de pasar a 3.1.0) y sus esquemas contra 71 eventos reales del historial local.
   `docs/analytics/data-marts.md` con los 7 marts.
 
-### Pendiente
-
-- La app no se ha desplegado en AWS (el entorno se destruyó tras la fase 11); la ruta
-  `/mantenimiento` está en Terraform pero sin probar en el ALB.
+- **AWS** ([evidencias](../evidencias/aws/fase-12-mantenimiento/README.md)): desplegada en el ALB bajo
+  `/mantenimiento` (2/2 instancias sanas); los 13 tests de la app pasan contra AWS, incluidos los
+  flujos 11.2 y 11.3. El despliegue destapó y se corrigió:
+  - el `docker-compose.yml` embebido superaba los 16 KB de `user_data` → ahora va con gzip;
+  - el Learner Lab deniega `StartInstanceRefresh` → `scripts/roll_instances.sh` (desde `deploy.sh`)
+    sustituye las instancias una a una (`instance_refresh` queda opcional, `-var instance_refresh=true`);
+  - un login rechazado no mostraba el error hasta el siguiente clic (apps de mantenimiento y de
+    usuarios) → corregido con test.

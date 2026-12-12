@@ -160,9 +160,9 @@ def page_login() -> None:
     with st.form("login"):
         email = st.text_input("email")
         password = st.text_input("password", type="password")
-        if st.form_submit_button("entrar", type="primary") and act(
-            api.login, email, password, ok=lambda u: f"Sesión iniciada como {u['name']}"
-        ):
+        if st.form_submit_button("entrar", type="primary"):
+            act(api.login, email, password, ok=lambda u: f"Sesión iniciada como {u['name']}")
+            # Siempre se repinta: si el acceso falla, el error (flash) aparece encima del formulario.
             st.rerun()
 
 

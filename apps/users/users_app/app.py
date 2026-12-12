@@ -108,17 +108,22 @@ def page_login() -> None:
     with tab_login, st.form("login"):
         email = st.text_input("email")
         password = st.text_input("password", type="password")
-        if st.form_submit_button("entrar", type="primary") and act(
-            api.login, email, password, ok=lambda u: f"Sesión iniciada como {u['name']}"
-        ):
+        if st.form_submit_button("entrar", type="primary"):
+            act(api.login, email, password, ok=lambda u: f"Sesión iniciada como {u['name']}")
+            # Siempre se repinta: si falla, el error (flash) aparece encima del formulario.
             st.rerun()
     with tab_register, st.form("register"):
         name = st.text_input("nombre")
         email = st.text_input("email ")
         password = st.text_input("password (mín. 8)", type="password")
-        if st.form_submit_button("crear cuenta", type="primary") and act(
-            api.register, email, name, password, ok=lambda u: f"Cuenta creada. Hola, {u['name']}"
-        ):
+        if st.form_submit_button("crear cuenta", type="primary"):
+            act(
+                api.register,
+                email,
+                name,
+                password,
+                ok=lambda u: f"Cuenta creada. Hola, {u['name']}",
+            )
             st.rerun()
 
 

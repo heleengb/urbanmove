@@ -61,6 +61,18 @@ def test_login_page_renders():
     assert [b.label for b in at.button] == ["entrar"]
 
 
+def test_login_error_is_shown_immediately(monkeypatch):
+    # Un acceso fallido (aquí, identity caído) debe mostrar el error en el mismo clic.
+    monkeypatch.setenv("IDENTITY_URL", "http://127.0.0.1:9")
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.text_input[0].input("ana@urbanmove.es")
+    at.text_input[1].input("secreto123")
+    button(at, "entrar").click().run()
+    assert not at.exception, at.exception
+    assert any("[identity] 503" in m for m in messages(at, "error")), messages(at, "error")
+    assert at.title[0].value == "$ urbanmove --maintenance"
+
+
 @E2E
 def test_maintenance_flow():
     """11.2: orden → retirar → recarga → reincorporar → disponible e historial."""

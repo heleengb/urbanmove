@@ -226,12 +226,17 @@ resource "aws_autoscaling_group" "app" {
     version = aws_launch_template.app.latest_version
   }
 
-  # Al cambiar de versión (image_tag), las instancias se sustituyen de forma progresiva.
-  instance_refresh {
-    strategy = "Rolling"
-    preferences {
-      min_healthy_percentage = 50
-      instance_warmup        = 420
+  # Al cambiar de versión (image_tag), las instancias se sustituyen de forma progresiva. El Learner
+  # Lab deniega autoscaling:StartInstanceRefresh, así que por defecto lo hace scripts/deploy.sh
+  # (roll_instances); en una cuenta normal se puede activar con -var instance_refresh=true.
+  dynamic "instance_refresh" {
+    for_each = var.instance_refresh ? [1] : []
+    content {
+      strategy = "Rolling"
+      preferences {
+        min_healthy_percentage = 50
+        instance_warmup        = 420
+      }
     }
   }
 

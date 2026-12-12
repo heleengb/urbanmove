@@ -6,7 +6,8 @@
 #
 # Pasos: comprobar credenciales -> crear repositorios ECR -> construir y subir las imágenes
 # (etiqueta = commit corto) -> empaquetar las Lambdas -> terraform apply (cómputo, tablas, colas,
-# Lambdas, Data Lake, Glue/Athena) -> comprobación con scripts/smoke_aws.sh.
+# Lambdas, Data Lake, Glue/Athena) -> renovar las instancias con la plantilla nueva
+# (scripts/roll_instances.sh) -> comprobación con scripts/smoke_aws.sh.
 #
 # COSTE: con todo encendido ~0,08 $/h (2 x t3.small + ALB). Al terminar la sesión: ./scripts/destroy.sh
 set -euo pipefail
@@ -87,6 +88,11 @@ if ! apply 2>&1 | tee /tmp/urbanmove-apply.log; then
     exit 1
   fi
 fi
+
+step "Renovar instancias"
+# Las instancias que usan una plantilla anterior se sustituyen una a una (el Learner Lab no permite
+# instance refresh). En el primer despliegue no hay nada que renovar.
+"$ROOT/scripts/roll_instances.sh"
 
 step "Comprobación"
 "$ROOT/scripts/smoke_aws.sh"

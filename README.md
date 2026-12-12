@@ -324,6 +324,7 @@ Docker y Terraform.
 
 ```bash
 ./scripts/deploy.sh        # ECR -> imágenes -> zips de Lambdas -> terraform apply -> smoke test (~15 min)
+./scripts/roll_instances.sh  # (lo llama deploy.sh) renueva las instancias con la plantilla nueva
 ./scripts/smoke_aws.sh     # salud de cada servicio, rutas, flujo por eventos, Data Lake y Lambdas
 ./scripts/destroy.sh       # destruye todo y comprueba que no queda nada de pago
 ```

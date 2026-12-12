@@ -41,8 +41,12 @@ Alternativa 3:
 - **Escalado horizontal**: 2 instancias por defecto (alta disponibilidad en 2 zonas), máximo 3, con
   *target tracking* sobre la CPU media (60 %). Los consumidores de SQS de varias instancias compiten
   por los mensajes, de modo que el procesamiento de eventos también escala (y es idempotente).
-- **Despliegues progresivos**: cambiar `image_tag` crea una versión nueva de la *launch template* y el
-  *instance refresh* sustituye las instancias de una en una (mínimo 50 % sanas).
+- **Despliegues progresivos**: cambiar `image_tag` crea una versión nueva de la *launch template* y
+  las instancias se sustituyen de una en una, sin bajar de una sana. El Learner Lab deniega
+  `autoscaling:StartInstanceRefresh` (comprobado en la fase 12), así que lo hace
+  `scripts/roll_instances.sh` desde `deploy.sh`: termina una instancia antigua sin reducir la
+  capacidad deseada y espera a que la nueva esté sana en todos los target groups. En una cuenta
+  normal se puede usar el *instance refresh* del ASG con `-var instance_refresh=true`.
 - **Logs** de cada contenedor a CloudWatch Logs (`/urbanmove/<servicio>`, un stream por instancia).
 - Se mantienen las decisiones de ADR-0003 sobre red sin NAT, secretos en SSM, estado local de
   Terraform y despliegue desde script local.

@@ -31,6 +31,17 @@ def test_login_page_renders():
     assert [t.label for t in at.tabs] == ["login", "register"]
 
 
+def test_login_error_is_shown_immediately(monkeypatch):
+    # Un acceso fallido (aquí, identity caído) debe mostrar el error en el mismo clic.
+    monkeypatch.setenv("IDENTITY_URL", "http://127.0.0.1:9")
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    at.text_input[0].input("ana@urbanmove.es")
+    at.text_input[1].input("secreto123")
+    button(at, "entrar").click().run()
+    assert not at.exception, at.exception
+    assert any("[identity] 503" in m for m in messages(at, "error")), messages(at, "error")
+
+
 @pytest.mark.skipif(os.environ.get("URBANMOVE_E2E") != "1", reason="requiere el entorno levantado")
 def test_full_user_flow():
     at = AppTest.from_file(APP, default_timeout=60).run()

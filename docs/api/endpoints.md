@@ -1,7 +1,9 @@
 # Contratos de API (resumen)
 
-Contrato detallado de cada servicio: OpenAPI generado por FastAPI en `/docs` y `/openapi.json`
-(se exportará a `docs/api/openapi/<servicio>.json` desde el pipeline).
+Contrato detallado de cada servicio: OpenAPI generado por FastAPI en `/docs` y `/openapi.json`,
+exportado y versionado en [`docs/api/openapi/<servicio>.json`](openapi/) con
+`uv run python scripts/export_openapi.py`. El CI ejecuta `--check` y falla si el contrato
+versionado no coincide con el código. Contratos de eventos: [`docs/events/asyncapi.yaml`](../events/asyncapi.yaml).
 
 Convenciones comunes:
 

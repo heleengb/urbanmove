@@ -38,6 +38,12 @@ variable "max_instances" {
   default = 3
 }
 
+variable "instance_refresh" {
+  description = "Sustituir las instancias con un instance refresh del ASG (el Learner Lab no lo permite; si es false lo hace deploy.sh)."
+  type        = bool
+  default     = false
+}
+
 variable "allowed_cidrs" {
   description = "Rangos IP que pueden acceder al ALB."
   type        = list(string)

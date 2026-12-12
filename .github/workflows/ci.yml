@@ -18,6 +18,8 @@ jobs:
       - run: uv sync --all-packages --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - name: Contratos OpenAPI al día (docs/api/openapi)
+        run: uv run python scripts/export_openapi.py --check
 
   test:
     name: Tests (pytest)
@@ -66,7 +68,7 @@ jobs:
       fail-fast: false
       matrix:
         # Añadir aquí cada nueva app web (apps/<nombre>/Dockerfile).
-        app: [users, dashboard]
+        app: [users, maintenance, dashboard]
     steps:
       - uses: actions/checkout@v4
       - name: Build image

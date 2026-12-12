@@ -138,8 +138,8 @@ stateDiagram-v2
 
 - Como máximo **una orden abierta por zona destino** (bloqueo `ZONELOCK#<zona>`). Un
   `DemandHotspotDetected` para una zona que ya tiene orden abierta se ignora.
-- Iniciar (`start`) una orden `CREATED` la asigna a quien la inicia, igual que en mantenimiento
-  (`OPEN → IN_PROGRESS`).
+- Iniciar (`start`) una orden `CREATED` la asigna a quien la inicia. En mantenimiento no ocurre:
+  retirar una orden `OPEN` (`OPEN → IN_PROGRESS`) deja `assigned_to` vacío.
 - `start` retira hasta `quantity` vehículos `AVAILABLE` del tipo en la zona origen (T10); si
   alguno deja de estar disponible entre medias se sigue con los demás y se guarda `moved_count`.
   Sin ningún vehículo disponible la orden no avanza (409 `NO_VEHICLES_AVAILABLE`).

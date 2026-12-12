@@ -50,6 +50,8 @@ y los datos semilla.
 | relocation | http://localhost:8011 | http://localhost:8011/docs |
 | analytics | http://localhost:8012 | http://localhost:8012/docs |
 | app-users | http://localhost:8501 | — |
+| app-maintenance | http://localhost:8502 | — |
+| dashboard | http://localhost:8503 | — |
 | LocalStack | http://localhost:4566 | — |
 
 Usuario administrador local: `admin@urbanmove.es` / `admin12345` (configurable con `ADMIN_PASSWORD`).
@@ -191,6 +193,50 @@ uv run streamlit run apps/users/users_app/app.py   # ejecutarla fuera de Docker 
 
 Capturas en `docs/evidencias/app-usuarios/`.
 
+## App de mantenimiento
+
+App web en Streamlit (mismo estilo terminal) en **http://localhost:8502** (en AWS,
+`<URL del ALB>/mantenimiento`), para el personal con rol `MAINTENANCE` (o `ADMIN`). Cubre los
+flujos 11.2 y 11.3:
+
+| Pantalla | Qué permite |
+|---|---|
+| Alertas | Vehículos con batería baja, uso excesivo o incidencias (`/telemetry/alerts`), si ya tienen orden, y vehículos por estado (`/vehicles?status=`) |
+| Órdenes de mantenimiento | Listar y filtrar, crear manual, asignar, retirar, iniciar/completar tareas (recarga, reparación, revisión), reincorporar eligiendo zona, cancelar |
+| Incidencias | Listar (abiertas/resueltas) y registrar |
+| Recolocación | Órdenes automáticas (`relocation-planner`) o manuales: asignar → iniciar → completar, cancelar |
+| Flota | Resumen por zona y estado, ficha de un vehículo (estado, telemetría, activo, órdenes e historial), registrar compras, inventario |
+| Personal (ADMIN) | Alta de técnicos y administradores (`POST /auth/staff`) |
+
+Cada acción muestra su `correlation_id`. Para la demo, entrar con el admin local o crear un
+técnico desde *Personal*.
+
+```bash
+uv run python scripts/seed_fleet.py
+uv run python scripts/simulate_telemetry.py          # alertas de batería baja
+URBANMOVE_E2E=1 uv run pytest apps/maintenance       # flujos 11.2 y 11.3 pulsando la app
+uv run streamlit run apps/maintenance/maintenance_app/app.py   # fuera de Docker
+```
+
+Capturas en `docs/evidencias/app-mantenimiento/`.
+
+## Documentación
+
+| Documento | Contenido |
+|---|---|
+| [docs/architecture/c4-contexto.md](docs/architecture/c4-contexto.md) | C4 nivel 1: actores, apps, sistemas externos simulados, límites |
+| [docs/architecture/c4-contenedores.md](docs/architecture/c4-contenedores.md) | C4 nivel 2: servicios, Lambdas, tablas, bus, colas, Data Lake; despliegue en AWS y en local |
+| [docs/architecture/c4-componentes.md](docs/architecture/c4-componentes.md) | C4 nivel 3: componentes de `reservations` y `rides` |
+| [docs/architecture/secuencias.md](docs/architecture/secuencias.md) | Secuencias de reserva, inicio de viaje, retirada por mantenimiento y recolocación |
+| [docs/architecture/servicios.md](docs/architecture/servicios.md) | Catálogo de servicios, propiedad de datos, dependencias síncronas |
+| [docs/architecture/estados.md](docs/architecture/estados.md) | Máquinas de estado y transiciones T1–T15 |
+| [docs/api/endpoints.md](docs/api/endpoints.md) · [docs/api/openapi/](docs/api/openapi/) | Contratos REST (resumen y OpenAPI exportado) |
+| [docs/events/catalogo.md](docs/events/catalogo.md) · [docs/events/asyncapi.yaml](docs/events/asyncapi.yaml) | Contratos de eventos (tabla y AsyncAPI 3.0) |
+| [docs/analytics/data-marts.md](docs/analytics/data-marts.md) | Los 7 data marts: finalidad, granularidad, fuentes y consultas |
+| [docs/adr/](docs/adr/) | Decisiones de arquitectura |
+
+Regenerar los OpenAPI tras cambiar una API: `uv run python scripts/export_openapi.py` (el CI lo comprueba).
+
 ## Lambdas
 
 | Lambda | Cola de entrada | Qué hace |
@@ -278,6 +324,7 @@ Docker y Terraform.
 
 ```bash
 ./scripts/deploy.sh        # ECR -> imágenes -> zips de Lambdas -> terraform apply -> smoke test (~15 min)
+./scripts/roll_instances.sh  # (lo llama deploy.sh) renueva las instancias con la plantilla nueva
 ./scripts/smoke_aws.sh     # salud de cada servicio, rutas, flujo por eventos, Data Lake y Lambdas
 ./scripts/destroy.sh       # destruye todo y comprueba que no queda nada de pago
 ```

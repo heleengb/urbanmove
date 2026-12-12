@@ -196,7 +196,7 @@ resource "aws_launch_template" "app" {
   user_data = base64encode(templatefile("${path.module}/templates/user_data.sh.tftpl", {
     region          = var.aws_region
     registry        = local.registry
-    compose_b64     = base64encode(local.compose)
+    compose_b64     = base64gzip(local.compose) # gzip: el user_data no puede pasar de 16 KB
     compose_version = "v2.29.7"
     jwt_parameter   = aws_ssm_parameter.jwt_secret.name
     admin_parameter = aws_ssm_parameter.admin_password.name
